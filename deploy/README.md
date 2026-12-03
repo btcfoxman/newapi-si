@@ -12,7 +12,7 @@ This repository mirrors QuantumNous/new-api main, including upstream history and
 
 `.github/workflows/production-docker.yml` builds the upstream Dockerfile on a GitHub-hosted runner, validates fresh startup and unauthenticated API rejection, then pushes `ghcr.io/btcfoxman/newapi-si:<full-commit-sha>`. It also exports an image archive, checksum, source commit, and Pages artifact. All application builds and full application validation run in GitHub Actions. Never build or install application dependencies on the production server.
 
-The upstream release workflows are retained in source but disabled in this deployment repository. Set `BACKEND_DEPLOY_ENABLED=true` and `PAGES_DEPLOY_ENABLED=true` after initial setup. Backend activation must succeed before the matching Pages artifact is published. The workflow checks all three public hosts afterward.
+Only `ci.yml` (pull-request checks) and `production-docker.yml` (this site's release) are retained. The five unrelated upstream Docker, branch-image, Electron, release and GitCode synchronization workflows have been removed. Set `BACKEND_DEPLOY_ENABLED=true` and `PAGES_DEPLOY_ENABLED=true` after initial setup. Backend activation must succeed before the matching Pages artifact is published. The workflow checks all three public hosts afterward.
 
 With `REGISTRY_TARGET=tcr`, the runner additionally publishes the validated image to `ccr.ccs.tencentyun.com/btcfoxman/newapi-si`. Only small release metadata and deployment scripts travel over SSH. The server pulls the exact registry digest with a three-minute timeout and checks its image content ID. Configure repository secrets `TCR_REGISTRY`, `TCR_NAMESPACE`, `TCR_REPOSITORY`, `TCR_USERNAME`, and `TCR_PASSWORD`; the server uses its existing Docker registry login.
 
@@ -32,6 +32,8 @@ SSH deployment uses `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY`, `DEPLOY_PORT
 6. Verify API HTTPS, publish the exact CI Pages artifact, and check both frontend domains, login, and API authentication.
 
 This is an empty independent station. No users, balances, tokens, or provider channels are imported. Real model generation requires configuring a provider channel afterward.
+
+Public NewAPIs branding, content and configuration are documented under `site-settings/`. They are persisted in the application's independent database, not overwritten by normal releases. Private mail credentials and configuration backups are excluded from Git.
 
 ## Isolated ingress
 
