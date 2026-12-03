@@ -14,6 +14,8 @@ This repository mirrors QuantumNous/new-api main, including upstream history and
 
 Only `ci.yml` (pull-request checks) and `production-docker.yml` (this site's release) are retained. The five unrelated upstream Docker, branch-image, Electron, release and GitCode synchronization workflows have been removed. Set `BACKEND_DEPLOY_ENABLED=true` and `PAGES_DEPLOY_ENABLED=true` after initial setup. Full releases require backend activation before the matching Pages artifact is published. The workflow checks API health, website health and canonical redirects afterward.
 
+The upstream `.github/dependabot.yml` has been removed to disable scheduled dependency-update pull requests and their automatic CI runs. Keep it excluded when synchronizing upstream changes.
+
 For frontend-only changes, run `gh workflow run production-docker.yml --repo btcfoxman/newapi-si -f deploy_scope=pages`. The GitHub runner validates and builds the frontend, publishes Pages, and checks the public endpoints without rebuilding or restarting the backend.
 
 The canonical redirect uses a fixed HTTPS destination and never issues an apex session cookie. Its focused regression checks cover paths, query strings, POST redirects, frontend routing, and the existing authenticated streaming proxy. Session handling follows the applicable HTTPS and restricted cookie-scope guidance in the [OWASP Authentication Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html) and [Session Management Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html); this deployment change does not constitute a full ASVS audit.
