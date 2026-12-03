@@ -6,6 +6,8 @@ The HTML and Markdown files are editable content sources. Replace `{{LOGO_DATA_U
 
 Apply options through `PUT /api/option/` with an authenticated root administrator; do not modify the database directly. Keep SMTP credentials and any private option backups outside this public repository. Normal releases preserve the database and do not overwrite later administrator edits with this snapshot.
 
+Transactional mail uses the verified Resend domain `newapi.si` and the sender `NewAPIs <no-reply@newapi.si>`. The live SMTP configuration follows [Resend's SMTP settings](https://resend.com/docs/send-with-smtp): `smtp.resend.com:465` with TLS certificate verification, username `resend`, and a sending-only API key stored in the application's private settings. Domain verification and server-side SMTP authentication have been checked; this setup check does not send an email.
+
 Use `https://www.newapi.si` for all website navigation links and `ServerAddress`. Keep `newapi.si` for plain-text branding, and `https://api.newapi.si/v1` for API access. Passkey RP IDs and allowed origins are authentication settings, not navigation links, and continue to support the existing site domains.
 
 The old setting `console_setting.faq_enable` is mapped to `console_setting.faq_enabled`. Navigation uses the current `/dashboard/overview`, `/keys`, `/usage-logs`, `/security` and `/pricing` routes. Documentation links point to `https://docs.newapi.si`, published from [newapi-si-docs](https://github.com/btcfoxman/newapi-si-docs) by its independent `build_docs_si.py` pipeline. Passkey domains are configured separately using `/api/option/passkey/domains`, with `newapi.si` as RP ID and the three HTTPS site origins.
