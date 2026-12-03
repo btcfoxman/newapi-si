@@ -59,6 +59,29 @@ jobs:
         env:
           IMAGE_TAG: ${{ github.sha }}
         run: docker push "ghcr.io/btcfoxman/newapi-si:$IMAGE_TAG"
+      - name: Login to the existing Tencent registry
+        if: vars.REGISTRY_TARGET == 'tcr'
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ secrets.TCR_REGISTRY }}
+          username: ${{ secrets.TCR_USERNAME }}
+          password: ${{ secrets.TCR_PASSWORD }}
+      - name: Publish the validated image to Tencent and record its immutable digest
+        if: vars.REGISTRY_TARGET == 'tcr'
+        env:
+          TCR_REGISTRY: ${{ secrets.TCR_REGISTRY }}
+          TCR_NAMESPACE: ${{ secrets.TCR_NAMESPACE }}
+          TCR_REPOSITORY: ${{ secrets.TCR_REPOSITORY }}
+        run: |
+          set -euo pipefail
+          image="$TCR_REGISTRY/$TCR_NAMESPACE/$TCR_REPOSITORY:$GITHUB_SHA"
+          docker tag "ghcr.io/btcfoxman/newapi-si:$GITHUB_SHA" "$image"
+          timeout 10m docker push "$image"
+          mkdir -p release
+          docker image inspect --format '{{.Id}}' "$image" > release/IMAGE_ID
+          docker image inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$image" \
+            | grep "^$TCR_REGISTRY/$TCR_NAMESPACE/$TCR_REPOSITORY@sha256:" > release/IMAGE_REFERENCE
+          test "$(wc -l < release/IMAGE_REFERENCE)" -eq 1
       - name: Export validated image for alternate transfer
         env:
           IMAGE_TAG: ${{ github.sha }}
@@ -118,8 +141,8 @@ jobs:
         run: |
           set -euo pipefail
           install -d -m 700 "$HOME/.ssh"
-          printf '%s\n' "$DEPLOY_SSH_KEY" > "$HOME/.ssh/deploy"
-          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
+          printf '%s\n' "$DEPLOY_SSH_KEY" | tr -d '\r' > "$HOME/.ssh/deploy"
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" | tr -d '\r' > "$HOME/.ssh/known_hosts"
           chmod 600 "$HOME/.ssh/deploy" "$HOME/.ssh/known_hosts"
       - name: Transfer verified CI artifact and activate without building
         run: |
@@ -134,7 +157,12 @@ jobs:
           release_path="$DEPLOY_PATH/releases/$GITHUB_SHA"
           ssh_args=(-i "$HOME/.ssh/deploy" -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=15)
           ssh "${ssh_args[@]}" -p "$DEPLOY_PORT" "$target" "mkdir -p '$release_path'"
-          timeout 12m scp "${ssh_args[@]}" -P "$DEPLOY_PORT" release/* "$target:$release_path/"
+          if test -s release/IMAGE_REFERENCE; then
+            scp "${ssh_args[@]}" -P "$DEPLOY_PORT" release/IMAGE_REFERENCE release/IMAGE_ID \
+              release/SOURCE_COMMIT release/docker-compose.yml release/activate.sh "$target:$release_path/"
+          else
+            timeout 12m scp "${ssh_args[@]}" -P "$DEPLOY_PORT" release/* "$target:$release_path/"
+          fi
           ssh "${ssh_args[@]}" -p "$DEPLOY_PORT" "$target" "sudo bash '$release_path/activate.sh' '$GITHUB_SHA'"
 
   publish_pages:

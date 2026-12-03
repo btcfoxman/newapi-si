@@ -9,8 +9,19 @@ release=$base/releases/$commit
 test -s "$base/.env"
 test "$(cat "$release/SOURCE_COMMIT")" = "$commit"
 cd "$release"
-sha256sum -c SHA256SUMS
-expected_id=$(python3 - "$commit" <<'PY'
+registry=ghcr.io
+if test -s IMAGE_REFERENCE; then
+    reference=$(cat IMAGE_REFERENCE)
+    expected_id=$(cat IMAGE_ID)
+    [[ $reference =~ ^ccr\.ccs\.tencentyun\.com/btcfoxman/newapi-si@sha256:[0-9a-f]{64}$ ]] || exit 2
+    [[ $expected_id =~ ^sha256:[0-9a-f]{64}$ ]] || exit 2
+    timeout 180 docker pull "$reference"
+    test "$(docker image inspect --format '{{.Id}}' "$reference")" = "$expected_id"
+    registry=ccr.ccs.tencentyun.com
+    docker tag "$reference" "$registry/btcfoxman/newapi-si:$commit"
+else
+    sha256sum -c SHA256SUMS
+    expected_id=$(python3 - "$commit" <<'PY'
 import hashlib,json,sys,tarfile
 with tarfile.open('newapi-si-image.tar.gz','r:gz') as archive:
     manifest=json.load(archive.extractfile('manifest.json'))
@@ -20,23 +31,28 @@ with tarfile.open('newapi-si-image.tar.gz','r:gz') as archive:
     print('sha256:'+hashlib.sha256(config).hexdigest())
 PY
 )
-docker load --input newapi-si-image.tar.gz
-image=ghcr.io/btcfoxman/newapi-si:$commit
+    docker load --input newapi-si-image.tar.gz
+fi
+image=$registry/btcfoxman/newapi-si:$commit
 test "$(docker image inspect --format '{{.Id}}' "$image")" = "$expected_id"
-export IMAGE_REGISTRY=ghcr.io IMAGE_NAMESPACE=btcfoxman IMAGE_NAME=newapi-si IMAGE_TAG=$commit
+export IMAGE_REGISTRY=$registry IMAGE_NAMESPACE=btcfoxman IMAGE_NAME=newapi-si IMAGE_TAG=$commit
 docker compose --project-directory "$base" -f "$release/docker-compose.yml" config --quiet
 cd "$base"
 previous=
+previous_registry=ghcr.io
 stamp=$(date -u +%Y%m%dT%H%M%SZ)
 backup=$base/backups/$stamp
 if docker container inspect newapi-si >/dev/null 2>&1; then
     test "$(docker inspect --format '{{index .Config.Labels "com.docker.compose.project"}}' newapi-si)" = newapi-si
     previous=$(cat .current-release)
     [[ $previous =~ ^[0-9a-f]{40}$ ]] || exit 2
+    if test -s .current-registry; then previous_registry=$(cat .current-registry); fi
+    [[ $previous_registry == ghcr.io || $previous_registry == ccr.ccs.tencentyun.com ]] || exit 2
+    printf '%s\n' "$previous_registry" > .current-registry
     install -d -m 700 "$backup"
-    IMAGE_TAG=$previous docker compose stop newapi-si
-    if ! tar -czf "$backup/state.tar.gz" .env docker-compose.yml .current-release .current-image-id data; then
-        IMAGE_TAG=$previous docker compose up -d --no-build --pull never --wait --wait-timeout 180 newapi-si
+    IMAGE_REGISTRY=$previous_registry IMAGE_TAG=$previous docker compose stop newapi-si
+    if ! tar -czf "$backup/state.tar.gz" .env docker-compose.yml .current-release .current-image-id .current-registry data; then
+        IMAGE_REGISTRY=$previous_registry IMAGE_TAG=$previous docker compose up -d --no-build --pull never --wait --wait-timeout 180 newapi-si
         exit 1
     fi
     chmod 600 "$backup/state.tar.gz"
@@ -49,7 +65,7 @@ rollback() {
     if [[ -n $previous ]]; then
         if [[ -d data ]]; then mv data "$backup/failed-data"; fi
         tar -xzf "$backup/state.tar.gz" -C "$base"
-        IMAGE_TAG=$previous docker compose up -d --no-build --pull never --wait --wait-timeout 180 newapi-si
+        IMAGE_REGISTRY=$previous_registry IMAGE_TAG=$previous docker compose up -d --no-build --pull never --wait --wait-timeout 180 newapi-si
     fi
     exit 1
 }
@@ -60,6 +76,7 @@ curl -q --noproxy '*' --fail --silent --show-error --max-time 10 http://127.0.0.
     python3 -c 'import json,sys; assert json.load(sys.stdin)["success"] is True'
 printf '%s\n' "$commit" > .current-release
 printf '%s\n' "$expected_id" > .current-image-id
-chmod 640 .current-release .current-image-id
+printf '%s\n' "$registry" > .current-registry
+chmod 640 .current-release .current-image-id .current-registry
 trap - ERR
 echo "Activated newapi-si commit $commit"
