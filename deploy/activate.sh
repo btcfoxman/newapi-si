@@ -10,31 +10,54 @@ test -s "$base/.env"
 test "$(cat "$release/SOURCE_COMMIT")" = "$commit"
 cd "$release"
 registry=ghcr.io
+expected_manifest_id=
+verify_image_id() {
+    local actual_id
+    actual_id=$(docker image inspect --format '{{.Id}}' "$1")
+    # Classic Docker reports the config digest; the containerd image store
+    # reports the manifest digest. Both must match authenticated CI metadata.
+    [[ $actual_id == "$expected_id" || ( -n $expected_manifest_id && $actual_id == "$expected_manifest_id" ) ]]
+}
 if test -s IMAGE_REFERENCE; then
     reference=$(cat IMAGE_REFERENCE)
     expected_id=$(cat IMAGE_ID)
     [[ $reference =~ ^ccr\.ccs\.tencentyun\.com/btcfoxman/newapi-si@sha256:[0-9a-f]{64}$ ]] || exit 2
     [[ $expected_id =~ ^sha256:[0-9a-f]{64}$ ]] || exit 2
+    expected_manifest_id=${reference##*@}
     timeout 180 docker pull "$reference"
-    test "$(docker image inspect --format '{{.Id}}' "$reference")" = "$expected_id"
+    verify_image_id "$reference"
     registry=ccr.ccs.tencentyun.com
     docker tag "$reference" "$registry/btcfoxman/newapi-si:$commit"
 else
     sha256sum -c SHA256SUMS
-    expected_id=$(python3 - "$commit" <<'PY'
+    image_ids=$(python3 - "$commit" <<'PY'
 import hashlib,json,sys,tarfile
 with tarfile.open('newapi-si-image.tar.gz','r:gz') as archive:
     manifest=json.load(archive.extractfile('manifest.json'))
     assert len(manifest)==1
     assert manifest[0]['RepoTags']==['ghcr.io/btcfoxman/newapi-si:'+sys.argv[1]]
     config=archive.extractfile(manifest[0]['Config']).read()
-    print('sha256:'+hashlib.sha256(config).hexdigest())
+    config_id='sha256:'+hashlib.sha256(config).hexdigest()
+    manifest_id=''
+    if 'index.json' in archive.getnames():
+        index=json.load(archive.extractfile('index.json'))
+        for descriptor in index.get('manifests',[]):
+            digest=descriptor['digest']
+            blob=archive.extractfile('blobs/'+digest.replace(':','/')).read()
+            candidate=json.loads(blob)
+            if candidate.get('config',{}).get('digest') == config_id:
+                assert digest == 'sha256:'+hashlib.sha256(blob).hexdigest()
+                manifest_id=digest
+                break
+    print(config_id,manifest_id)
 PY
 )
+    read -r expected_id expected_manifest_id <<< "$image_ids"
+    [[ $expected_id =~ ^sha256:[0-9a-f]{64}$ ]] || exit 2
     docker load --input newapi-si-image.tar.gz
 fi
 image=$registry/btcfoxman/newapi-si:$commit
-test "$(docker image inspect --format '{{.Id}}' "$image")" = "$expected_id"
+verify_image_id "$image"
 export IMAGE_REGISTRY=$registry IMAGE_NAMESPACE=btcfoxman IMAGE_NAME=newapi-si IMAGE_TAG=$commit
 docker compose --project-directory "$base" -f "$release/docker-compose.yml" config --quiet
 cd "$base"
