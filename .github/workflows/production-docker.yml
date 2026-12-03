@@ -83,6 +83,7 @@ jobs:
           bun-version: '1.4.4'
       - name: Build the upstream UI and package Pages proxy
         run: |
+          node --test deploy/pages/proxy.test.mjs
           cd web
           bun install --frozen-lockfile
           bun run build
