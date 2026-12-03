@@ -78,10 +78,13 @@ jobs:
           docker tag "ghcr.io/btcfoxman/newapi-si:$GITHUB_SHA" "$image"
           timeout 10m docker push "$image"
           mkdir -p release
-          docker image inspect --format '{{.Id}}' "$image" > release/IMAGE_ID
           docker image inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$image" \
             | grep "^$TCR_REGISTRY/$TCR_NAMESPACE/$TCR_REPOSITORY@sha256:" > release/IMAGE_REFERENCE
           test "$(wc -l < release/IMAGE_REFERENCE)" -eq 1
+          # Docker's containerd image store exposes a manifest ID; the production
+          # classic image store exposes the config ID. Compare the config digest.
+          docker buildx imagetools inspect "$(cat release/IMAGE_REFERENCE)" --raw \
+            | jq -er '.config.digest | select(test("^sha256:[0-9a-f]{64}$"))' > release/IMAGE_ID
       - name: Export validated image for alternate transfer
         env:
           IMAGE_TAG: ${{ github.sha }}
