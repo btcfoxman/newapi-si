@@ -1,0 +1,102 @@
+name: Build and validate newapi-si
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**/*.md']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: newapi-si-production
+  cancel-in-progress: false
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build upstream application on the GitHub runner
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64
+          load: true
+          tags: ghcr.io/btcfoxman/newapi-si:${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Validate fresh isolated SQLite startup and API authentication
+        env:
+          IMAGE_TAG: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          bash -n deploy/bootstrap-account.sh
+          cd deploy
+          printf 'SESSION_SECRET=%s\n' "$(openssl rand -hex 32)" > .env
+          docker compose config --quiet
+          docker compose up -d --no-build --pull never
+          trap 'docker compose logs --tail 80; docker compose down' EXIT
+          for attempt in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:3010/api/status > /tmp/status.json; then break; fi
+            sleep 3
+          done
+          jq -e '.success == true' /tmp/status.json
+          curl -fsS http://127.0.0.1:3010/api/setup | jq -e '.success == true and .data.status == false and .data.database_type == "sqlite"'
+          code=$(curl -s -o /tmp/models.json -w '%{http_code}' http://127.0.0.1:3010/v1/models)
+          test "$code" = 401
+      - name: Publish validated image
+        env:
+          IMAGE_TAG: ${{ github.sha }}
+        run: docker push "ghcr.io/btcfoxman/newapi-si:$IMAGE_TAG"
+      - name: Export validated image for alternate transfer
+        env:
+          IMAGE_TAG: ${{ github.sha }}
+        run: |
+          mkdir -p release
+          docker save "ghcr.io/btcfoxman/newapi-si:$IMAGE_TAG" | gzip -1 > release/newapi-si-image.tar.gz
+          cd release
+          sha256sum newapi-si-image.tar.gz > SHA256SUMS
+          printf '%s\n' "$IMAGE_TAG" > SOURCE_COMMIT
+      - uses: actions/upload-artifact@v4
+        with:
+          name: newapi-si-image-${{ github.sha }}
+          path: release/
+          retention-days: 14
+
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.4'
+      - name: Build the upstream UI and package Pages proxy
+        run: |
+          cd web
+          bun install --frozen-lockfile
+          bun run build
+          cp ../deploy/pages/_worker.js ../deploy/pages/_routes.json dist/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: newapi-si-pages-${{ github.sha }}
+          path: web/dist/
+          include-hidden-files: true
+          retention-days: 14
+      - name: Publish Pages after the backend is ready
+        if: vars.PAGES_DEPLOY_ENABLED == 'true'
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CF_API_TOKEN }}
+          accountId: ${{ secrets.CF_ACCOUNT_ID }}
+          command: pages deploy web/dist --project-name=${{ vars.CF_PAGES_PROJECT }} --branch=main

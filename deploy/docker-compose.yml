@@ -1,0 +1,31 @@
+name: newapi-si
+
+services:
+  newapi-si:
+    image: ${IMAGE_REGISTRY:-ghcr.io}/${IMAGE_NAMESPACE:-btcfoxman}/${IMAGE_NAME:-newapi-si}:${IMAGE_TAG:?Set the tested commit image tag}
+    container_name: newapi-si
+    restart: unless-stopped
+    command: --log-dir /app/logs
+    ports:
+      - "127.0.0.1:${APP_PORT:-3010}:3000"
+    volumes:
+      - ./data:/data
+      - ./logs:/app/logs
+    env_file: .env
+    environment:
+      TZ: Asia/Shanghai
+      SQLITE_PATH: /data/new-api.db
+      SESSION_COOKIE_SECURE: "true"
+      SESSION_COOKIE_TRUSTED_URL: https://www.newapi.si,https://newapi.si,https://api.newapi.si
+      GENERATE_DEFAULT_TOKEN: "false"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O - http://127.0.0.1:3000/api/status | grep -q '\"success\":true'"]
+      interval: 15s
+      timeout: 5s
+      retries: 8
+      start_period: 60s
+    logging:
+      driver: json-file
+      options:
+        max-size: 20m
+        max-file: "3"

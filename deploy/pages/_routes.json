@@ -1,0 +1,5 @@
+{
+  "version": 1,
+  "include": ["/api/*", "/v1/*", "/v1beta/*", "/v1alpha/*", "/pg/*", "/mj/*", "/suno/*", "/kling/*", "/fal/*", "/upload/*", "/fast/mj/*", "/relax/mj/*", "/turbo/mj/*"],
+  "exclude": []
+}
