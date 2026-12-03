@@ -1,0 +1,30 @@
+name: newapi-si-ingress
+
+services:
+  nginx:
+    image: nginx@sha256:0616b208d25086f7a903e993626c56193787307fec4423bf7d3ce77194d2b1c5
+    container_name: newapi-si-nginx
+    restart: unless-stopped
+    network_mode: host
+    command: [nginx, -c, /etc/nginx/newapi-si/nginx.conf, -g, 'daemon off;']
+    volumes:
+      - ./nginx:/etc/nginx/newapi-si:ro
+      - ./ssl:/data/docker/newapi-si/ssl:ro
+      - ./acme:/data/docker/newapi-si/acme:ro
+    logging:
+      driver: json-file
+      options: {max-size: 10m, max-file: '3'}
+
+  tunnel:
+    image: cloudflare/cloudflared@sha256:a402a90577df31aa392dbce73d056ece0fe9083642eeefff28a5a94656e9e4a2
+    container_name: newapi-si-tunnel
+    restart: unless-stopped
+    network_mode: host
+    command: [tunnel, --no-autoupdate, --metrics, '127.0.0.1:20241', run, --token-file, /run/secrets/tunnel-token]
+    volumes:
+      - ./.secrets/tunnel-token:/run/secrets/tunnel-token:ro
+    depends_on:
+      - nginx
+    logging:
+      driver: json-file
+      options: {max-size: 10m, max-file: '3'}

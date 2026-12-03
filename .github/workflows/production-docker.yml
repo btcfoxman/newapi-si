@@ -59,6 +59,20 @@ jobs:
         env:
           IMAGE_TAG: ${{ github.sha }}
         run: docker push "ghcr.io/btcfoxman/newapi-si:$IMAGE_TAG"
+      - name: Validate the isolated tunnel ingress configuration
+        run: |
+          set -euo pipefail
+          bash -n deploy/renew-cert.sh
+          docker compose -f deploy/ingress-compose.yml config --quiet
+          certs=$(mktemp -d)
+          trap 'rm -rf "$certs"' EXIT
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=api.newapi.si \
+            -keyout "$certs/privkey.pem" -out "$certs/fullchain.pem" 2>/dev/null
+          image=$(docker compose -f deploy/ingress-compose.yml config --format json | jq -er '.services.nginx.image')
+          docker run --rm \
+            -v "$PWD/deploy/nginx-tunnel.conf:/etc/nginx/newapi-si/nginx.conf:ro" \
+            -v "$certs:/data/docker/newapi-si/ssl:ro" \
+            "$image" nginx -c /etc/nginx/newapi-si/nginx.conf -t
       - name: Login to the existing Tencent registry
         if: vars.REGISTRY_TARGET == 'tcr'
         uses: docker/login-action@v3
@@ -113,7 +127,7 @@ jobs:
           node --test deploy/pages/proxy.test.mjs
           cd web
           bun install --frozen-lockfile
-          bun run build
+          VITE_REACT_APP_VERSION="$(cat ../VERSION)" bun run build
           cp ../deploy/pages/_worker.js ../deploy/pages/_routes.json dist/
       - uses: actions/upload-artifact@v4
         with:

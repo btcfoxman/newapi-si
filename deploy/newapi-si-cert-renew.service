@@ -1,0 +1,9 @@
+[Unit]
+Description=Renew newapi.si origin certificate and reload its Nginx container
+After=docker.service network-online.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/bash /data/docker/newapi-si/renew-cert.sh
+TimeoutStartSec=900
