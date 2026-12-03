@@ -5,6 +5,12 @@ on:
     branches: [main]
     paths-ignore: ['**/*.md']
   workflow_dispatch:
+    inputs:
+      deploy_scope:
+        description: 'Release the full application or only the Cloudflare Pages frontend'
+        type: choice
+        options: [full, pages]
+        default: full
 
 permissions:
   contents: read
@@ -16,6 +22,7 @@ concurrency:
 
 jobs:
   image:
+    if: github.event_name != 'workflow_dispatch' || inputs.deploy_scope != 'pages'
     runs-on: ubuntu-latest
     timeout-minutes: 50
     steps:
@@ -184,7 +191,11 @@ jobs:
 
   publish_pages:
     needs: [frontend, deploy]
-    if: vars.PAGES_DEPLOY_ENABLED == 'true'
+    if: >-
+      always() && !cancelled() && vars.PAGES_DEPLOY_ENABLED == 'true' &&
+      needs.frontend.result == 'success' &&
+      (needs.deploy.result == 'success' ||
+       (github.event_name == 'workflow_dispatch' && inputs.deploy_scope == 'pages'))
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -193,7 +204,7 @@ jobs:
         with:
           name: newapi-si-pages-${{ github.sha }}
           path: web/dist
-      - name: Publish Pages after successful backend activation
+      - name: Publish validated Pages frontend
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CF_API_TOKEN }}
@@ -202,9 +213,28 @@ jobs:
       - name: Verify public site and API health
         run: |
           set -euo pipefail
-          for host in api.newapi.si www.newapi.si newapi.si; do
+          for host in api.newapi.si www.newapi.si; do
             curl --retry 4 --retry-all-errors --retry-delay 3 --fail --silent --show-error \
               --max-time 20 "https://$host/api/status" | jq -e '.success == true' >/dev/null
             curl --retry 4 --retry-all-errors --retry-delay 3 --fail --silent --show-error \
               --max-time 20 "https://$host/api/setup" | jq -e '.success == true and .data.status == true' >/dev/null
           done
+          python - <<'PY'
+          import urllib.error
+          import urllib.request
+
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, req, fp, code, msg, headers, newurl):
+                  return None
+
+          opener = urllib.request.build_opener(NoRedirect)
+          for path in ('/', '/sign-in?redirect=%2Fdashboard%2Foverview', '/api/status'):
+              try:
+                  opener.open('https://newapi.si' + path, timeout=20)
+                  raise AssertionError('apex did not redirect: ' + path)
+              except urllib.error.HTTPError as response:
+                  assert response.code == 308, response.code
+                  assert response.headers['Location'] == 'https://www.newapi.si' + path
+                  assert not response.headers.get('Set-Cookie')
+          print('Canonical redirects preserve paths and queries without creating apex sessions.')
+          PY

@@ -5,6 +5,34 @@ import { test } from 'node:test';
 const source = await readFile(new URL('./_worker.js', import.meta.url), 'utf8');
 const { default: worker } = await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
 
+test('apex requests redirect to www before assets or upstream, preserving paths and queries', async () => {
+  const originalFetch = globalThis.fetch;
+  const unexpectedFetch = () => { throw new Error('redirect must not serve assets or contact upstream'); };
+  globalThis.fetch = unexpectedFetch;
+  try {
+    for (const path of ['/', '/sign-in?redirect=%2Fdashboard%2Foverview', '/dashboard/overview?a=1&a=2', '/assets/logo.webp', '/v1/models', '/api/user/login?next=%2Fconsole']) {
+      const request = new Request(`https://newapi.si${path}`);
+      const result = await worker.fetch(request, { ASSETS: { fetch: unexpectedFetch } });
+      assert.equal(result.status, 308);
+      assert.equal(result.headers.get('Location'), `https://www.newapi.si${path}`);
+      assert.equal(result.headers.has('Set-Cookie'), false);
+    }
+    const request = new Request('https://newapi.si/api/user/login', { method: 'POST', body: '{"test":true}' });
+    const result = await worker.fetch(request, {});
+    assert.equal(result.status, 308); // 308 preserves the method and body when followed.
+    assert.equal(result.headers.get('Location'), 'https://www.newapi.si/api/user/login');
+    assert.equal(request.bodyUsed, false);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('Pages routes include frontend requests so apex login pages cannot bypass canonicalization', async () => {
+  const routes = JSON.parse(await readFile(new URL('./_routes.json', import.meta.url), 'utf8'));
+  assert.deepEqual(routes.include, ['/*']);
+  assert.deepEqual(routes.exclude, []);
+});
+
 test('API proxy preserves session, CSRF origin, request body and streaming response', async () => {
   const originalFetch = globalThis.fetch;
   const response = new Response('data: test\n\n', {
@@ -36,7 +64,7 @@ test('API proxy preserves session, CSRF origin, request body and streaming respo
 
 test('UI routes and static files stay on Pages', async () => {
   for (const path of ['/', '/console', '/sign-in', '/static/index.js', '/api-not-an-endpoint']) {
-    const request = new Request(`https://newapi.si${path}`);
+    const request = new Request(`https://www.newapi.si${path}`);
     const expected = new Response('static');
     const result = await worker.fetch(request, {
       ASSETS: { fetch: async (received) => { assert.equal(received, request); return expected; } },

@@ -5,12 +5,11 @@ import subprocess
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--push', action='store_true', help='Publish validated docs to GitHub and Mintlify')
-parser.add_argument('--source-ref', default='main', help='newapi-si source commit, tag or branch')
+parser.add_argument('--source-ref', default='main', help='newapi-si-docs generator branch or tag')
 args = parser.parse_args()
 subprocess.run([
     'gh', 'workflow', 'run', 'production-docker.yml',
-    '--repo', 'btcfoxman/newapi-si-docs', '--ref', 'main',
-    '-f', 'source_ref=' + args.source_ref,
+    '--repo', 'btcfoxman/newapi-si-docs', '--ref', args.source_ref,
     '-f', 'publish=' + str(args.push).lower(),
 ], check=True)
 print('Build: https://github.com/btcfoxman/newapi-si-docs/actions')

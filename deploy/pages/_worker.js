@@ -5,6 +5,13 @@ const backendPath = /^\/(api|v1|v1beta|v1alpha|pg|mj|suno|kling|fal|upload)(\/|$
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    // Canonicalize before serving assets or issuing any session/API requests.
+    if (url.hostname === 'newapi.si') {
+      url.protocol = 'https:';
+      url.hostname = 'www.newapi.si';
+      url.port = '';
+      return Response.redirect(url.toString(), 308);
+    }
     if (!backendPath.test(url.pathname)) return env.ASSETS.fetch(request);
 
     const originHost = url.host;

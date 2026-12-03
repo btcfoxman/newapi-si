@@ -2,7 +2,7 @@
 
 This repository mirrors QuantumNous/new-api main, including upstream history and attribution. Only the main branch is published. Site deployment files are maintained separately under `deploy/`.
 
-- Frontend: the existing Cloudflare Pages project `si-newapi`, serving `newapi.si` and `www.newapi.si`.
+- Frontend: the existing Cloudflare Pages project `si-newapi`, serving `www.newapi.si`. Every `newapi.si` request receives a permanent 308 redirect to `https://www.newapi.si`, preserving its path and query before assets or API requests are served. Pages routes must include `/*` so login pages cannot bypass this redirect.
 - API DNS: `api.newapi.si` is a proxied CNAME to the dedicated Cloudflare Tunnel. It no longer points at the old `api.kuaxixing.com` server.
 - Backend: `/data/docker/newapi-si`, container `newapi-si`, loopback port `3010`, isolated SQLite database in `data/new-api.db`.
 - Ingress: `newapi-si-tunnel` connects outbound to Cloudflare and verifies the certificate of `https://127.0.0.1:8444` with origin server name `api.newapi.si`. The separate `newapi-si-nginx` container listens only on that loopback address. The server's existing Xray listener on public port 443 is unchanged.
@@ -12,7 +12,11 @@ This repository mirrors QuantumNous/new-api main, including upstream history and
 
 `.github/workflows/production-docker.yml` builds the upstream Dockerfile on a GitHub-hosted runner, validates fresh startup and unauthenticated API rejection, then pushes `ghcr.io/btcfoxman/newapi-si:<full-commit-sha>`. It also exports an image archive, checksum, source commit, and Pages artifact. All application builds and full application validation run in GitHub Actions. Never build or install application dependencies on the production server.
 
-Only `ci.yml` (pull-request checks) and `production-docker.yml` (this site's release) are retained. The five unrelated upstream Docker, branch-image, Electron, release and GitCode synchronization workflows have been removed. Set `BACKEND_DEPLOY_ENABLED=true` and `PAGES_DEPLOY_ENABLED=true` after initial setup. Backend activation must succeed before the matching Pages artifact is published. The workflow checks all three public hosts afterward.
+Only `ci.yml` (pull-request checks) and `production-docker.yml` (this site's release) are retained. The five unrelated upstream Docker, branch-image, Electron, release and GitCode synchronization workflows have been removed. Set `BACKEND_DEPLOY_ENABLED=true` and `PAGES_DEPLOY_ENABLED=true` after initial setup. Full releases require backend activation before the matching Pages artifact is published. The workflow checks API health, website health and canonical redirects afterward.
+
+For frontend-only changes, run `gh workflow run production-docker.yml --repo btcfoxman/newapi-si -f deploy_scope=pages`. The GitHub runner validates and builds the frontend, publishes Pages, and checks the public endpoints without rebuilding or restarting the backend.
+
+The canonical redirect uses a fixed HTTPS destination and never issues an apex session cookie. Its focused regression checks cover paths, query strings, POST redirects, frontend routing, and the existing authenticated streaming proxy. Session handling follows the applicable HTTPS and restricted cookie-scope guidance in the [OWASP Authentication Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html) and [Session Management Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html); this deployment change does not constitute a full ASVS audit.
 
 With `REGISTRY_TARGET=tcr`, the runner additionally publishes the validated image to `ccr.ccs.tencentyun.com/btcfoxman/newapi-si`. Only small release metadata and deployment scripts travel over SSH. The server pulls the exact registry digest with a three-minute timeout and checks its image content ID. Configure repository secrets `TCR_REGISTRY`, `TCR_NAMESPACE`, `TCR_REPOSITORY`, `TCR_USERNAME`, and `TCR_PASSWORD`; the server uses its existing Docker registry login.
 
