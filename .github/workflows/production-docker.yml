@@ -230,7 +230,9 @@ jobs:
           opener = urllib.request.build_opener(NoRedirect)
           for path in ('/', '/sign-in?redirect=%2Fdashboard%2Foverview', '/api/status'):
               try:
-                  opener.open('https://newapi.si' + path, timeout=20)
+                  request = urllib.request.Request('https://newapi.si' + path,
+                      headers={'User-Agent': 'NewAPIs-Deployment-Health/1.0'})
+                  opener.open(request, timeout=20)
                   raise AssertionError('apex did not redirect: ' + path)
               except urllib.error.HTTPError as response:
                   assert response.code == 308, response.code
