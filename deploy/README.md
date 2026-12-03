@@ -11,22 +11,28 @@ This repository mirrors QuantumNous/new-api main, including upstream history and
 
 `.github/workflows/production-docker.yml` builds the upstream Dockerfile on a GitHub-hosted runner, validates fresh startup and unauthenticated API rejection, then pushes `ghcr.io/btcfoxman/newapi-si:<full-commit-sha>`. It also exports an image archive, checksum, source commit, and Pages artifact. All application builds and full application validation run in GitHub Actions. Never build or install application dependencies on the production server.
 
-The upstream release workflows are retained in source but disabled in this deployment repository. The deployment workflow is enabled. Pages publication is held until `PAGES_DEPLOY_ENABLED=true` and the initialized backend is healthy.
+The upstream release workflows are retained in source but disabled in this deployment repository. Set `BACKEND_DEPLOY_ENABLED=true` and `PAGES_DEPLOY_ENABLED=true` after initial setup. Backend activation must succeed before the matching Pages artifact is published. The workflow checks all three public hosts afterward.
+
+The runner transfers the validated image archive over SSH to `releases/<commit>`. The server verifies the archive SHA-256, source commit, Docker tag and image content ID before activation. `activate.sh` contains no build or dependency installation commands. It stops only `newapi-si`, saves a consistent database/configuration snapshot, and automatically restores that snapshot and the previous image if startup fails. `.current-release` and `.current-image-id` record the active version outside application `.env`.
 
 Required Pages settings: repository secrets `CF_API_TOKEN`, `CF_ACCOUNT_ID`; repository variable `CF_PAGES_PROJECT=si-newapi`. The token needs Cloudflare Pages Edit in the target account. DNS changes separately require Zone Read and DNS Edit for `newapi.si`.
 
-SSH deployment uses `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY`, `DEPLOY_PORT`, `DEPLOY_PATH`, and `DEPLOY_SERVICE`. Bootstrap the dedicated key account with `bootstrap-account.sh`. This account has administrative sudo privileges for Docker, Nginx and certificate management.
+SSH deployment uses `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY`, `DEPLOY_PORT`, `DEPLOY_PATH`, and `DEPLOY_SERVICE`. `DEPLOY_KNOWN_HOSTS` pins the server's verified SSH host keys. Bootstrap the dedicated key account with `bootstrap-account.sh`. This account has administrative sudo privileges for Docker, Nginx and certificate management.
 
 ## Initial deployment order
 
 1. Confirm SSH access, existing Nginx/certificate conventions, free loopback port 3010, and the state of the reference service. Keep the old service's files and data untouched.
 2. Create a private `.env` containing a newly generated `SESSION_SECRET`; never commit it. Copy `docker-compose.yml` to the deployment directory. Do not reuse another instance's database or session secret.
-3. Pull or transfer the validated CI image, retaining its source commit and checksum/digest. For server downloads, measure both direct and the server's configured 10809 proxy route, use the faster available route, and bound retries. Never assume the workstation's proxy address is usable from the server.
+3. Transfer the validated CI image over authenticated SSH, retaining its source commit and checksum/digest. This path does not require a server-side registry download. If a server download is used instead, measure both direct and the server's configured 10809 proxy route, use the faster available route, and bound retries. Never assume the workstation's proxy address is usable from the server.
 4. Run with an explicit immutable image tag: `IMAGE_TAG=<full-commit-sha> docker compose up -d --no-build`. Initialize the administrator over loopback before exposing setup to the internet; store the generated credentials outside Git.
 5. Add the API CNAME, issue a public certificate, configure renewal, validate `nginx -t`, and reload Nginx with only the new virtual host added.
 6. Verify API HTTPS, publish the exact CI Pages artifact, and check both frontend domains, login, and API authentication.
 
 This is an empty independent station. No users, balances, tokens, or provider channels are imported. Real model generation requires configuring a provider channel afterward.
+
+## TLS renewal
+
+The server's existing `/root/.acme.sh/acme.sh` manages the `api.newapi.si` ECC certificate using Let's Encrypt HTTP validation. Its existing daily root cron renews the certificate, installs it into `ssl/fullchain.pem` and `ssl/privkey.pem`, checks `nginx -t`, and reloads Nginx. Preserve the HTTP `/.well-known/acme-challenge/` location and the `acme/` directory. The DNS CNAME remains DNS-only; the API uses a publicly trusted certificate, not a Cloudflare-only origin certificate.
 
 ## Rollback
 

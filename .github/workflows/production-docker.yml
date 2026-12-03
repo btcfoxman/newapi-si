@@ -41,6 +41,7 @@ jobs:
         run: |
           set -euo pipefail
           bash -n deploy/bootstrap-account.sh
+          bash -n deploy/activate.sh
           cd deploy
           printf 'SESSION_SECRET=%s\n' "$(openssl rand -hex 32)" > .env
           docker compose config --quiet
@@ -94,10 +95,71 @@ jobs:
           path: web/dist/
           include-hidden-files: true
           retention-days: 14
-      - name: Publish Pages after the backend is ready
-        if: vars.PAGES_DEPLOY_ENABLED == 'true'
+  deploy:
+    needs: image
+    if: vars.BACKEND_DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+      DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+      DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
+      DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: newapi-si-image-${{ github.sha }}
+          path: release
+      - name: Prepare authenticated SSH transport
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          install -d -m 700 "$HOME/.ssh"
+          printf '%s\n' "$DEPLOY_SSH_KEY" > "$HOME/.ssh/deploy"
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
+          chmod 600 "$HOME/.ssh/deploy" "$HOME/.ssh/known_hosts"
+      - name: Transfer verified CI artifact and activate without building
+        run: |
+          set -euo pipefail
+          test "$DEPLOY_PATH" = /data/docker/newapi-si
+          [[ "$DEPLOY_PORT" =~ ^[0-9]+$ ]]
+          cd release
+          sha256sum -c SHA256SUMS
+          cd ..
+          cp deploy/docker-compose.yml deploy/activate.sh release/
+          target="$DEPLOY_USER@$DEPLOY_HOST"
+          release_path="$DEPLOY_PATH/releases/$GITHUB_SHA"
+          ssh_args=(-i "$HOME/.ssh/deploy" -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=15)
+          ssh "${ssh_args[@]}" -p "$DEPLOY_PORT" "$target" "mkdir -p '$release_path'"
+          timeout 12m scp "${ssh_args[@]}" -P "$DEPLOY_PORT" release/* "$target:$release_path/"
+          ssh "${ssh_args[@]}" -p "$DEPLOY_PORT" "$target" "sudo bash '$release_path/activate.sh' '$GITHUB_SHA'"
+
+  publish_pages:
+    needs: [frontend, deploy]
+    if: vars.PAGES_DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: newapi-si-pages-${{ github.sha }}
+          path: web/dist
+      - name: Publish Pages after successful backend activation
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CF_API_TOKEN }}
           accountId: ${{ secrets.CF_ACCOUNT_ID }}
           command: pages deploy web/dist --project-name=${{ vars.CF_PAGES_PROJECT }} --branch=main
+      - name: Verify public site and API health
+        run: |
+          set -euo pipefail
+          for host in api.newapi.si www.newapi.si newapi.si; do
+            curl --retry 4 --retry-all-errors --retry-delay 3 --fail --silent --show-error \
+              --max-time 20 "https://$host/api/status" | jq -e '.success == true' >/dev/null
+            curl --retry 4 --retry-all-errors --retry-delay 3 --fail --silent --show-error \
+              --max-time 20 "https://$host/api/setup" | jq -e '.success == true and .data.status == true' >/dev/null
+          done
