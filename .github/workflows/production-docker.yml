@@ -81,14 +81,18 @@ jobs:
             -v "$certs:/data/docker/newapi-si/ssl:ro" \
             "$image" nginx -c /etc/nginx/newapi-si/nginx.conf -t
       - name: Login to the existing Tencent registry
+        id: tcr_login
         if: vars.REGISTRY_TARGET == 'tcr'
+        continue-on-error: true
         uses: docker/login-action@v3
         with:
           registry: ${{ secrets.TCR_REGISTRY }}
           username: ${{ secrets.TCR_USERNAME }}
           password: ${{ secrets.TCR_PASSWORD }}
       - name: Publish the validated image to Tencent and record its immutable digest
-        if: vars.REGISTRY_TARGET == 'tcr'
+        id: tcr_publish
+        if: vars.REGISTRY_TARGET == 'tcr' && steps.tcr_login.outcome == 'success'
+        continue-on-error: true
         env:
           TCR_REGISTRY: ${{ secrets.TCR_REGISTRY }}
           TCR_NAMESPACE: ${{ secrets.TCR_NAMESPACE }}
@@ -97,7 +101,7 @@ jobs:
           set -euo pipefail
           image="$TCR_REGISTRY/$TCR_NAMESPACE/$TCR_REPOSITORY:$GITHUB_SHA"
           docker tag "ghcr.io/btcfoxman/newapi-si:$GITHUB_SHA" "$image"
-          timeout 10m docker push "$image"
+          timeout 3m docker push "$image"
           mkdir -p release
           docker image inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$image" \
             | grep "^$TCR_REGISTRY/$TCR_NAMESPACE/$TCR_REPOSITORY@sha256:" > release/IMAGE_REFERENCE
@@ -106,6 +110,11 @@ jobs:
           # classic image store exposes the config ID. Compare the config digest.
           docker buildx imagetools inspect "$(cat release/IMAGE_REFERENCE)" --raw \
             | jq -er '.config.digest | select(test("^sha256:[0-9a-f]{64}$"))' > release/IMAGE_ID
+      - name: Fall back to the verified CI image artifact when Tencent is unavailable
+        if: vars.REGISTRY_TARGET == 'tcr' && (steps.tcr_login.outcome != 'success' || steps.tcr_publish.outcome != 'success')
+        run: |
+          rm -f release/IMAGE_REFERENCE release/IMAGE_ID
+          echo 'Tencent publication did not complete within its bound; deploy the validated CI image artifact with SHA256 verification.'
       - name: Export validated image for alternate transfer
         env:
           IMAGE_TAG: ${{ github.sha }}
