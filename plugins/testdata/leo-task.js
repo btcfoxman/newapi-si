@@ -107,7 +107,8 @@ export function extractUsageOnComplete(ctx, _result, body) { return receipt(ctx,
 function items(task) { return Array.isArray((task.data || {}).data) ? task.data.data : []; }
 export function listArtifacts(task) {
   if (task.status !== "SUCCESS") return [];
-  return items(task).filter(item => item.url).map((item, i) => ({key: "result-" + i, type: item.type === "image" || item.mime_type?.startsWith("image/") ? "image" : "video"}));
+  const kind = ((task.data || {}).billing_usage || {}).image_count > 0 ? "image" : "video";
+  return items(task).filter(item => item.url).map((_item, i) => ({key: "result-" + i, type: kind}));
 }
 export function buildContentRequest(ctx) {
   const match = /^result-(\d+)$/.exec(ctx.artifactKey || "");
@@ -118,12 +119,17 @@ export function buildContentRequest(ctx) {
 function decode(ctx) {
   if (!ctx.body || ctx.body.kind !== "json" || !ctx.body.value || Array.isArray(ctx.body.value)) throw new Error(invalid);
   const body = Object.assign({}, ctx.body.value);
+  for (const key of ["seconds", "duration", "resolution", "input_video_seconds", "n", "aspect_ratio", "video_urls", "image_urls"]) {
+    if (body[key] === undefined && body.metadata && body.metadata[key] !== undefined) body[key] = body.metadata[key];
+  }
   body.model = ctx.model || body.model;
   if (typeof body.input === "string") body.prompt = body.input;
   else if (Array.isArray(body.input)) {
     const texts = [], images = [], videos = [];
     for (const message of body.input) {
+      if (!message || typeof message !== "object") continue;
       for (const part of (Array.isArray(message.content) ? message.content : [message])) {
+        if (!part || typeof part !== "object") continue;
         if (["text", "input_text"].includes(part.type)) texts.push(part.text || "");
         if (["input_image", "image_url"].includes(part.type)) images.push(typeof part.image_url === "object" ? part.image_url.url : part.image_url);
         if (["input_video", "video_url"].includes(part.type)) videos.push(typeof part.video_url === "object" ? part.video_url.url : part.video_url);

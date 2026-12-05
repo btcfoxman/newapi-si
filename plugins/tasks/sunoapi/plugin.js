@@ -244,7 +244,7 @@ export function buildContentRequest(ctx) {
 }
 
 export function extractUsageOnComplete(task, taskResult, body) {
-  if (task.state && task.state.leo) return leoReceipt(task, body);
+  if (task && task.state && task.state.leo) return leoReceipt(task, body);
   const values = Array.isArray(body) ? body : body && typeof body === "object" ? [body] : [];
   if (values.length === 0) return {};
   const music = values.some(function (item) {
