@@ -53,7 +53,7 @@ function values(ctx) {
   if (own(body, "input_video_seconds")) declared = number(body.input_video_seconds, 0, rule.reference_mode === "off" ? 3600 : Number(rule.reference_max_seconds));
   const reference = references.length && rule.reference_mode !== "off" ? (declared === undefined ? Number(rule.reference_max_seconds) : declared) : 0;
   const seconds = product.kind === "video" ? number(Number(body.duration ?? body.seconds ?? rule.default_seconds), Number(rule.min_seconds), Number(rule.max_seconds)) : 0;
-  const count = number(Number(body.n ?? rule.expected_count), 1, Number(rule.max_count));
+  const count = number(Number(body.n ?? body.quantity ?? rule.expected_count), 1, Number(rule.max_count));
   if (!Number.isInteger(count)) throw new Error(invalid);
   if (product.kind === "video") body.duration = seconds;
   else body.n = count;
