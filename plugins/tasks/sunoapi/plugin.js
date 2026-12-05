@@ -1,3 +1,4 @@
+const LEO_PRODUCTS = {}; // @leo-products
 // Unofficial plugin
 // https://github.com/Suno-API/Suno-API
 export const meta = {
@@ -9,10 +10,11 @@ export const meta = {
     en: "SunoAPI project music and lyrics generation",
     zh: "SunoAPI 项目 音乐与歌词生成",
   },
-  version: "1.1.0",
+  version: "1.2.0",
   author: { name: "QuantumNous" },
   channelTypes: [36],
-  models: ["suno_music", "suno_lyrics"],
+  models: ["suno_music", "suno_lyrics"].concat(Object.keys(LEO_PRODUCTS)),
+  usageProfiles: Object.keys(LEO_PRODUCTS).map(model => ({models: [model], schema: {clips: {type: "number", unit: "count", description: {en: "Song generation unit price", zh: "歌曲生成单价"}}, requests: {type: "number", unit: "count", description: {en: "Successful task unit price", zh: "成功任务单价"}}}})),
   fetchMode: "batch",
   // Vendor paths already equal the /suno native routes, so no URL changes.
   upstreams: ["vendor", "new_api"],
@@ -81,7 +83,7 @@ function decodeNativeSubmit(ctx) {
   if (action !== "MUSIC" && action !== "LYRICS") throw new Error("invalid_action");
   return {
     kind: "submit",
-    model: action === "MUSIC" ? "suno_music" : "suno_lyrics",
+    model: action === "MUSIC" && LEO_PRODUCTS[ctx.body.value.model] ? ctx.body.value.model : action === "MUSIC" ? "suno_music" : "suno_lyrics",
     action: action,
     requestBody: ctx.body.value,
   };
@@ -98,7 +100,8 @@ function validateAndNormalize(ctx) {
   if (body.make_instrumental === undefined) body.make_instrumental = false;
   const action = actionName(ctx);
   if (action === "MUSIC") {
-    if (!body.mv) body.mv = "chirp-v3-0";
+    if (leoProduct(ctx)) { body.model = ctx.upstreamModel || ctx.model || body.model; body.billing_rule_version = leoProduct(ctx).version; }
+    else if (!body.mv) body.mv = "chirp-v3-0";
   } else if (action === "LYRICS") {
     if (!body.prompt) throw new Error("prompt_empty");
   } else {
@@ -130,11 +133,18 @@ export function parseSubmitResponse(ctx, resp) {
   // acknowledgement message is required to preserve Suno's submit envelope.
   // The first pre-poll status view therefore contains this temporary message;
   // the first provider poll replaces task.data with the normal Suno payload.
-  return { taskId: body.data, taskData: { message: String(body.message || "") } };
+  return { taskId: body.data, taskData: { message: String(body.message || "") }, ...(leoProduct(ctx) ? {state: {leo: {model: ctx.upstreamModel || ctx.model, version: leoProduct(ctx).version}, missingUsage: 0}} : {}) };
 }
 
 export function extractUsage(ctx) {
   if (ctx.usagePurpose === "billing_ratios") return null;
+  const product = leoProduct(ctx);
+  if (product) {
+    const rule = product.resolutions[product.default_resolution].rule;
+    const count = Number((ctx.requestBody || {}).n ?? rule.expected_count);
+    if (!Number.isInteger(count) || count < 1 || count > Number(rule.max_count)) throw new Error("请求参数未通过上游校验，请检查参数或参考素材后重试~");
+    return {clips: count, requests: 1};
+  }
   const model = trimmed(ctx.upstreamModel || ctx.model || (ctx.requestBody || {}).model).toLowerCase();
   const action = actionName(ctx).toLowerCase() || (model === "suno_lyrics" ? "lyrics" : "music");
   return { clips: action === "lyrics" ? 1 : 2, action: action };
@@ -162,15 +172,26 @@ export function buildQueryRequest(ctx) {
 export function parseBatchResult(ctx, body) {
   if (body.code !== "success") throw new Error(String(body.message || ""));
   return (body.data || []).map(function (item) {
+    const task = (ctx.tasks || []).find(task => task.taskId === item.task_id);
+    let state, status = item.status || "", reason = item.fail_reason || "";
+    if (task && task.state && task.state.leo && status === "SUCCESS") {
+      try { leoReceipt(task, item); }
+      catch (_error) {
+        state = Object.assign({}, task.state, {missingUsage: Number(task.state.missingUsage || 0) + 1});
+        status = state.missingUsage >= 3 ? "FAILURE" : "IN_PROGRESS";
+        reason = "生成失败，请稍后重试~";
+      }
+    }
     return {
       taskId: item.task_id || "",
       action: item.action || "",
-      status: item.status || "",
-      reason: item.fail_reason || "",
+      status: status,
+      reason: reason,
+      ...(state ? {state} : {}),
       submitTime: item.submit_time || 0,
       startTime: item.start_time || 0,
       finishTime: item.finish_time || 0,
-      data: item.data,
+      data: item.billing_usage ? {data: item.data, billing_usage: item.billing_usage} : item.data,
     };
   });
 }
@@ -182,6 +203,7 @@ export function parseTaskResult(ctx, body) {
 
 function artifactData(ctx) {
   const data = (ctx && ctx.data) || [];
+  if (data.billing_usage && Array.isArray(data.data)) return data.data;
   if (data.data && typeof data.data === "object" && data.data.task_id && Object.prototype.hasOwnProperty.call(data.data, "data")) {
     const nested = data.data.data;
     return Array.isArray(nested) ? nested : nested && typeof nested === "object" ? [nested] : [];
@@ -222,6 +244,7 @@ export function buildContentRequest(ctx) {
 }
 
 export function extractUsageOnComplete(task, taskResult, body) {
+  if (task && task.state && task.state.leo) return leoReceipt(task, body);
   const values = Array.isArray(body) ? body : body && typeof body === "object" ? [body] : [];
   if (values.length === 0) return {};
   const music = values.some(function (item) {
@@ -281,12 +304,13 @@ export const protocols = {
       const req = ctx.body.value;
       if (!req || typeof req !== "object" || Array.isArray(req)) throw new Error("request body must be an object");
       const declared = trimmed(ctx.upstreamModel || ctx.model).toLowerCase();
-      if (declared !== "suno_music" && declared !== "suno_lyrics") throw new Error("model must be suno_music or suno_lyrics");
+      if (!LEO_PRODUCTS[declared] && declared !== "suno_music" && declared !== "suno_lyrics") throw new Error("model must be suno_music or suno_lyrics");
       if (req.input !== undefined && typeof req.input !== "string" && !Array.isArray(req.input)) throw new Error("input must be a string or array");
       if (req.metadata !== undefined && (!req.metadata || typeof req.metadata !== "object" || Array.isArray(req.metadata)))
         throw new Error("metadata must be an object");
       const input = responsesText(req);
       const requestBody = Object.assign({}, req.metadata || {});
+      if (LEO_PRODUCTS[declared]) { requestBody.model = declared; requestBody.prompt = input || trimmed(req.prompt); for (const key of ["duration", "n"]) if (req[key] !== undefined) requestBody[key] = req[key]; }
       if (declared === "suno_lyrics") {
         if (!trimmed(requestBody.prompt)) requestBody.prompt = input || trimmed(req.prompt);
         if (!trimmed(requestBody.prompt)) throw new Error("input is required");
@@ -330,7 +354,8 @@ function nativeTask(task) {
     submit_time: task.created_at || 0,
     finish_time: task.finished_at || 0,
     progress: task.progress || "",
-    data: task.data === undefined ? null : task.data,
+    data: task.data && task.data.billing_usage ? task.data.data : task.data === undefined ? null : task.data,
+    ...(task.data && task.data.billing_usage ? {billing_usage: task.data.billing_usage} : {}),
   };
 }
 
@@ -351,3 +376,12 @@ export const native = {
     return { code: error.code, message: error.message, data: null };
   },
 };
+
+function leoProduct(ctx) {
+  return LEO_PRODUCTS[ctx.upstreamModel || ctx.model || (ctx.requestBody || {}).model];
+}
+function leoReceipt(ctx, body) {
+  const expected = (ctx.state || {}).leo, usage = body && body.billing_usage;
+  if (!expected || !usage || usage.version !== 1 || usage.rule_version !== expected.version || usage.model !== expected.model || !Number.isInteger(usage.clips) || usage.clips < 1 || usage.clips > 128 || usage.requests !== 1) throw new Error("生成失败，请稍后重试~");
+  return {clips: usage.clips, requests: 1};
+}
