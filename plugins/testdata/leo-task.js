@@ -9,7 +9,11 @@ const number = (value, min, max) => {
   return value;
 };
 const field = (unit, en, zh) => ({type: "number", unit, description: {en, zh}});
-const resolutionSchema = product => ({enum: Object.keys(product.resolutions), description: {en: "Output resolution", zh: "输出分辨率"}});
+const resolutionSchema = product => {
+  const resolutions = product.usage_resolutions || Object.keys(product.resolutions), labels = {};
+  for (const value of resolutions) labels[value] = own(product.resolutions, value) ? {en:value, zh:value} : {en:value + " (historical tasks only)", zh:value + "（仅历史任务）"};
+  return {enum:resolutions, enumLabels:labels, description:{en:"Output resolution", zh:"输出分辨率"}};
+};
 const schema = product => product.kind === "image" ? {
   image_count: field("count", "Image generation unit price", "图片生成单价"),
   requests: field("count", "Successful task unit price", "成功任务单价"), resolution: resolutionSchema(product),

@@ -21,7 +21,7 @@ func leoContracts(t *testing.T, kind string) (string, string) {
 		name = "seedream-5.5-jkn"
 	}
 	rule := map[string]any{"mode": "per_second", "reference_mode": "same", "reference_max_seconds": "30", "min_seconds": "4", "max_seconds": "30", "default_seconds": "5", "expected_count": "1", "max_count": "2"}
-	encoded, err := common.Marshal(map[string]any{name: map[string]any{"model": name, "kind": kind, "version": "frozen-v1", "default_resolution": "720p", "resolutions": map[string]any{"720p": map[string]any{"rule": rule}}}})
+	encoded, err := common.Marshal(map[string]any{name: map[string]any{"model": name, "kind": kind, "version": "frozen-v1", "default_resolution": "720p", "usage_resolutions": []string{"720p", "1080p"}, "resolutions": map[string]any{"720p": map[string]any{"rule": rule}}}})
 	require.NoError(t, err)
 	return name, string(encoded)
 }
@@ -35,6 +35,9 @@ func TestLeoBillingPluginContracts(t *testing.T) {
 			source := strings.Replace(string(template), "const PRODUCTS = {};", "const PRODUCTS = "+catalog+";", 1)
 			plugin, err := jsplugin.NewRegistry().Register(source, jsplugin.Options{Key: "leo-task"})
 			require.NoError(t, err)
+			resolution := plugin.Meta.UsageProfiles[0].Schema["resolution"]
+			require.Contains(t, resolution.Enum, "1080p")
+			require.Contains(t, resolution.EnumLabels["1080p"]["en"], "historical tasks only")
 			ctx := map[string]any{"model": name, "requestBody": map[string]any{"model": name, "prompt": "sea", "video_urls": []string{"https://example.com/ref.mp4"}, "input_video_seconds": 0}}
 			value, err := plugin.Engine.Call(t.Context(), "extractUsage", ctx)
 			require.NoError(t, err)
