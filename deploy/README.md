@@ -31,6 +31,8 @@ SSH deployment uses `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY`, `DEPLOY_PORT
 
 ## Server migration
 
+The origin change follows [OWASP ASVS 5.0.0 V3.5.1](https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x12-V3-Web-Frontend-Security.md) and the [CSRF prevention guidance](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html). The runner verifies that a refresh without credentials returns 401 for both trusted HTTPS origins and 403 for all five aliases and insecure HTTP. The worker tests verify that redirects set no cookies. After cutover, verify login, refresh and logout through the public site and check that no alias issues a session.
+
 Use `deploy_scope=prepare` on the release branch to build and validate both artifacts without deploying them. Check the new host key and ports before changing the SSH secrets. Keep the existing deployment and its release metadata available for rollback. Stop writes on the previous server before transferring the final SQLite data directory and private environment over SSH. Verify the archive checksum and database integrity before starting the new instance. Never run two writable copies.
 
 Read back live options through the authenticated admin API and change only the website and API addresses. Preview the Passkey RP change before applying it. Keep the documentation and SMTP domains unchanged. Verify setup, certificate validation and API health before publishing the canonical frontend and enabling the redirects. If returning to the previous server after writes have resumed, reconcile those writes first.
