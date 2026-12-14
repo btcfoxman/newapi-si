@@ -9,7 +9,7 @@ on:
       deploy_scope:
         description: 'Release the full application, publish Pages only, prepare artifacts or publish the BEpusdt image'
         type: choice
-        options: [full, pages, prepare, bepusdt, transfer_gateway]
+        options: [full, pages, prepare, bepusdt, transfer_gateway, ingress]
         default: full
       gateway_run:
         description: Successful BEpusdt workflow run ID for transfer_gateway
@@ -25,6 +25,28 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  ingress:
+    if: inputs.deploy_scope == 'ingress' || inputs.deploy_scope == 'full' || github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          docker compose -f deploy/ingress-compose.yml config --quiet
+          node --test deploy/bepusdt/edge.test.mjs
+          cd deploy
+          sha256sum ingress-compose.yml bepusdt/edge.mjs > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ingress-${{ github.sha }}
+          path: |
+            deploy/ingress-compose.yml
+            deploy/bepusdt/edge.mjs
+            deploy/SHA256SUMS
+          retention-days: 14
+
   transfer_gateway:
     if: inputs.deploy_scope == 'transfer_gateway' && vars.BACKEND_DEPLOY_ENABLED == 'true'
     runs-on: ubuntu-latest
@@ -130,7 +152,7 @@ jobs:
           retention-days: 14
 
   image:
-    if: github.event_name != 'workflow_dispatch' || (inputs.deploy_scope != 'pages' && inputs.deploy_scope != 'bepusdt' && inputs.deploy_scope != 'transfer_gateway')
+    if: github.event_name != 'workflow_dispatch' || (inputs.deploy_scope != 'pages' && inputs.deploy_scope != 'bepusdt' && inputs.deploy_scope != 'transfer_gateway' && inputs.deploy_scope != 'ingress')
     runs-on: ubuntu-latest
     timeout-minutes: 50
     steps:
@@ -185,24 +207,6 @@ jobs:
         env:
           IMAGE_TAG: ${{ github.sha }}
         run: docker push "ghcr.io/btcfoxman/newapi-si:$IMAGE_TAG"
-      - name: Validate the isolated tunnel ingress configuration
-        run: |
-          set -euo pipefail
-          bash -n deploy/renew-cert.sh
-          docker compose -f deploy/ingress-compose.yml config --quiet
-          certs=$(mktemp -d)
-          trap 'rm -rf "$certs"' EXIT
-          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=api.iapi.si \
-            -keyout "$certs/privkey.pem" -out "$certs/fullchain.pem" 2>/dev/null
-          image=$(docker compose -f deploy/ingress-compose.yml config --format json | jq -er '.services.nginx.image')
-          for attempt in 1 2 3; do
-            if timeout 90 docker pull -q "$image"; then break; fi
-            sleep "$((attempt * 3))"
-          done
-          docker run --rm --pull never \
-            -v "$PWD/deploy/nginx-tunnel.conf:/etc/nginx/newapi-si/nginx.conf:ro" \
-            -v "$certs:/data/docker/newapi-si/ssl:ro" \
-            "$image" nginx -c /etc/nginx/newapi-si/nginx.conf -t
       - name: Login to the existing Tencent registry
         id: tcr_login
         if: vars.REGISTRY_TARGET == 'tcr'
@@ -254,7 +258,7 @@ jobs:
           retention-days: 14
 
   frontend:
-    if: inputs.deploy_scope != 'bepusdt' && inputs.deploy_scope != 'transfer_gateway'
+    if: inputs.deploy_scope != 'bepusdt' && inputs.deploy_scope != 'transfer_gateway' && inputs.deploy_scope != 'ingress'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
