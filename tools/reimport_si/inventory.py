@@ -35,13 +35,26 @@ def main():
         if name in ("leo", "lingya"):
             catalog = get(port, "/internal/billing/catalog", env[name.upper() + "_COST_SYNC_TOKEN"])
             sources[name] = [contract(p) for p in catalog["products"]]
+            settings = get(port, "/api/settings", env[name.upper() + "_ADMIN_TOKEN"])
             if name == "leo":
                 models = get(port, "/v1/models", env["LEO_API_KEY"])
                 sources["leo_models"] = [item["id"] for item in models["data"]]
+                ready = settings.get("libapi_channel_enabled") and settings.get("libapi_api_key")
+                mapping = settings.get("libapi_model_map")
+            else:
+                ready = settings.get("enable_libapi_fallback") and settings.get("libapi_api_key_configured")
+                mapping = settings.get("libapi_fallback_model_map")
+            sources[name + "_routes"] = [k for k, v in json.loads(mapping or "{}").items() if ready and v]
         elif name == "imgs":
             sources[name] = get(port, "/api/image-rules", env["IMGS_ADMIN_TOKEN"])["models"]
             settings = get(port, "/api/settings", env["IMGS_ADMIN_TOKEN"])
             routes = json.loads(settings.get("image_model_routes_json") or "{}")
+            # Imgs2API has native fallback routes outside its explicit overrides.
+            if env.get("IMGS_FLOWAPI_API_KEY") and "*" not in routes:
+                for model in ("nano-banana-2-lite", "nano-banana-2.1", "nano-banana-3"):
+                    routes.setdefault(model, "flowapi")
+            if env.get("IMGS_MUSAPI_API_KEY"):
+                routes.setdefault("muse-image", "musapi")
             sources["image_routes"] = list(routes)
         elif name == "flow":
             config = next(m["Source"] for m in container["Mounts"]

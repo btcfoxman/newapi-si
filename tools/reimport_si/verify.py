@@ -1,4 +1,5 @@
 """Exercise a disposable gateway in GitHub Actions without real upstream requests."""
+import json
 import os
 import secrets
 import tempfile
@@ -47,7 +48,7 @@ def verify():
                  "lingya": [], "flow": ["nano-banana-3"]}
     models = {"gpt": {"gpt-6-sol", "gpt-6.2-astra", "gpt-image-2.6", "unknown"},
               "claude": {"claude-haiku-5-5", "claude-opus-4-6"}}
-    keys = {k: secrets.token_hex(16) for k in ("gpt", "claude", "imgs")}
+    keys = {k: secrets.token_hex(16) for k in ("gpt", "claude", "imgs", "lingya", "leo", "flow")}
     with tempfile.TemporaryDirectory() as temp, patch.object(imp, "discover_zcapi", return_value=models):
         journal = Path(temp) / "snapshot.json"
         plan = imp.prepare(si, inventory, keys, imp.PURCHASE_GROUPS)
@@ -58,7 +59,17 @@ def verify():
         assert imp.usd("0.00001", imp.MARKUP, "6.8") == 0.001
         assert imp.usd("0.36", imp.MARKUP, "6.8") == 0.064
         verify_alias_pricing()
-        imp.apply(si, plan, keys, journal)
+        presets = json.loads(os.environ["VIDEO_MODELS"])
+        inventory["image_routes"] = [r["model_name"] for r in plan["catalog"]["data"] if r["tags"] == "Image"]
+        for source in ("flow", "leo_routes", "lingya_routes"):
+            inventory[source] = presets
+        plan = imp.prepare(si, inventory, keys, imp.PURCHASE_GROUPS)
+        assert len(plan["routes"]) == 4 + 12 + 29
+        for name in presets:
+            expected = "lingya" if name.startswith("sd-") else "flow" if name == "omni-flash-1.2" else "leo"
+            assert plan["routes"][name][0] == expected
+        assert all(plan["routes"][name][0] == "imgs" for name in inventory["image_routes"])
+        imp.apply(si, plan, keys, journal, imp.VIDEO_PLUGIN)
         assert all(key not in journal.read_text() for key in keys.values())
         def prices(lang):
             response = requests.get(base + "/api/pricing", params={"lang": lang}, timeout=10)

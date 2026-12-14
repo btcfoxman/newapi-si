@@ -30,4 +30,11 @@ jobs:
             -e SESSION_SECRET="$(openssl rand -hex 32)" -e GENERATE_DEFAULT_TOKEN=false \
             "ghcr.io/btcfoxman/newapi-si:$IMAGE_COMMIT"
           curl --retry 15 --retry-delay 2 --retry-all-errors -fsS http://127.0.0.1:3010/api/status >/dev/null
+          VIDEO_MODELS=$(node --experimental-default-type=module -e 'import {meta} from "./tools/reimport_si/si-video.js"; console.log(JSON.stringify(meta.models))')
+          export VIDEO_MODELS
           python3 tools/reimport_si/verify.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: si-video
+          path: tools/reimport_si/si-video.js
+          if-no-files-found: error

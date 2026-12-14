@@ -1,5 +1,6 @@
 """Import the IAPI model square. Run without --apply for a read-only plan."""
 import argparse
+import hashlib
 import json
 import os
 from decimal import Decimal, ROUND_CEILING
@@ -165,6 +166,18 @@ OWNER = "reimport-si:v3"
 ZCAPI = "https://api.zcapi.xyz"
 IMGS = "https://imgs2api.aiid.edu.kg"
 LEO = "https://leo2api.overseasapi.com"
+LINGYA = "https://ly2api.overseasapi.com"
+FLOW = "https://flow2api.aiid.edu.kg"
+VIDEO_PLUGIN = ROOT / "si-video.js"
+EXTRA_IMAGES = {"gpt-image-2-4k", "muse-image", "nano-banana-2-lite", "nano-banana-2.1", "nano-banana-3"}
+
+
+def video_provider(name):
+    if name.startswith("sd-"):
+        return "lingya", LINGYA
+    if name == "omni-flash-1.2":
+        return "flow", FLOW
+    return "leo", LEO
 
 
 def discover_zcapi(keys):
@@ -192,7 +205,7 @@ def plan_routes(catalog, inventory, zcapi, channels):
     for name in inventory["image_routes"]:
         if name == "doubao-seedream-5-0-pro-260628":
             name = "seedream-5.0-pro"
-        if name in rows and (name.startswith("gpt-image-") or name == "seedream-5.0-pro"):
+        if name in rows and rows[name]["tags"] == "Image":
             routes[name] = ("imgs", IMGS, 1, None)
     # A raw model listing does not prove that an async task will return
     # measured usage. Require the deployed contract and its exact resolution.
@@ -210,8 +223,7 @@ def plan_routes(catalog, inventory, zcapi, channels):
         rule = rows[name].get("group_pricing_rule", {}).get("default", {})
         if rule.get("billing_mode") != "per_second" or rule.get("reference_video"):
             continue
-        # The case-folded MiniMax-H3 name already belongs to a different
-        # channel contract, so it cannot be exposed as a mapping alias.
+        # Keep existing versioned media-task contracts for these six models.
         if name not in ("wan-3.0", "wan-3.0-prime", "happyhorse-1.1",
                         "hailuo-2.3", "muse-video", "vidu-q4"):
             continue
@@ -220,14 +232,24 @@ def plan_routes(catalog, inventory, zcapi, channels):
                 for r in product["resolutions"].values()):
             continue
         routes[name] = ("leo", LEO, 61, target)
+    for name, row in rows.items():
+        if row["tags"] != "Video" or name in routes:
+            continue
+        family, base = video_provider(name)
+        # Leo's Grok alias currently generates Kling. Require a native route.
+        if name == "grok-imagine-video-1.5-preview":
+            continue
+        source = "flow" if family == "flow" else family + "_routes"
+        if name in inventory.get(source, []):
+            routes[name] = (family, base, 61, None)
     return routes
 
 
 def source_coverage(catalog, inventory, zcapi, routes):
     names = {r["model_name"] for r in catalog["data"]}
     candidates = {
-        "leo": set(inventory["leo_models"]) | {p["family"] for p in inventory["leo"] if p["enabled"]},
-        "lingya": {p["family"] for p in inventory["lingya"] if p["enabled"]},
+        "leo": set(inventory.get("leo_routes", [])) | set(inventory["leo_models"]) | {p["family"] for p in inventory["leo"] if p["enabled"]},
+        "lingya": set(inventory.get("lingya_routes", [])) | {p["family"] for p in inventory["lingya"] if p["enabled"]},
         "flow": set(inventory["flow"]),
         "imgs": set(inventory["image_routes"]),
         **zcapi,
@@ -251,6 +273,10 @@ def channel_specs(catalog, routes):
         family, base, kind, target = routes[name]
         group = ",".join(sorted(row["enable_groups"]))
         key = f"{OWNER}:{family}:{group}"
+        if kind == 61 and not target:
+            key += ":video"
+        if name in EXTRA_IMAGES:
+            key += ":extended"
         spec = specs.setdefault(key, {"tag": OWNER, "name": key, "type": kind,
                                       "base_url": base, "group": group,
                                       "models": [], "model_mapping": {}})
@@ -258,6 +284,8 @@ def channel_specs(catalog, routes):
         if target:
             spec["setting"] = encode({"task_plugin_key": "media-task"})
             spec["model_mapping"][name] = target
+        elif kind == 61:
+            spec["setting"] = encode({"task_plugin_key": "si-video"})
     for spec in specs.values():
         spec["models"] = ",".join(sorted(spec["models"]))
         spec["model_mapping"] = encode(spec["model_mapping"])
@@ -276,6 +304,8 @@ class Gateway:
         response = self.session.request(method, self.base + path, json=body, timeout=35,
                                         allow_redirects=False)
         if response.status_code != 200 or not response.json().get("success"):
+            if self.base.startswith("http://127.0.0.1:") and response.status_code == 200:
+                print(response.json().get("message"))
             raise RuntimeError(f"{method} {path} failed (HTTP {response.status_code})")
         return response.json().get("data")
 
@@ -319,6 +349,9 @@ def price_updates(catalog, routes, snapshot):
         before = old["configured"]
         expression = billing_expression(row)
         desired = {**before, MODE: "tiered_expr", EXPR: expression}
+        if route and route[2] == 61 and not route[3]:
+            key = "billing_setting.plugin_billing_expr"
+            desired[key] = {**before.get(key, {}), "si-video": expression}
         if target != name:
             if "seconds" not in old.get("usage_schema", {}):
                 raise ValueError("Missing verified usage for " + name)
@@ -405,7 +438,34 @@ def alias_price_updates(si, routes, pending=()):
     return changes
 
 
-def apply(si, plan, keys, journal):
+def install_video_plugin(si, history, save, artifact):
+    source = artifact.read_bytes()
+    if source != VIDEO_PLUGIN.read_bytes():
+        raise ValueError("Video artifact differs from the reviewed source")
+    plugins = {p["meta"]["key"]: p for p in si.call("GET", "/api/plugin/task")}
+    if "si-video" in plugins:
+        installed = si.call("GET", "/api/plugin/task/si-video")
+        if installed["source"].encode() != source or not installed["plugin"]["enabled"]:
+            raise ValueError("Unexpected installed video plugin")
+        return
+    for key in ("hailuo",):
+        plugin = plugins.get(key)
+        if plugin and plugin["enabled"]:
+            if plugin["channel_count"] or plugin["in_flight_count"]:
+                raise ValueError("In-use conflicting plugin: " + key)
+            history.setdefault("disabled", []).append(key)
+            save()
+            si.call("POST", f"/api/plugin/task/{key}/status", {"enabled": False})
+    history["plugin_hash"] = hashlib.sha256(source).hexdigest()
+    save()
+    si.call("POST", "/api/plugin/task", {"source": source.decode(), "enabled": True,
+            "remark": OWNER, "sourceSha256": history["plugin_hash"]})
+    installed = si.call("GET", "/api/plugin/task/si-video")
+    if installed["source"].encode() != source or not installed["plugin"]["enabled"]:
+        raise ValueError("Video plugin verification failed")
+
+
+def apply(si, plan, keys, journal, artifact=None):
     # Save a rollback record before any write. No channel keys, session data or
     # unrelated site settings are included in the journal.
     history = {"before": plan["before"], "after": plan["options"], "prices": list(plan["prices"]),
@@ -425,7 +485,15 @@ def apply(si, plan, keys, journal):
 
     if journal.exists():
         raise ValueError("Refusing to replace a rollback journal")
+    direct = {m for m, r in plan["routes"].items() if r[2] == 61 and not r[3]}
+    if direct and not artifact:
+        raise ValueError("Provide the verified si-video.js workflow artifact")
     save()
+    if direct:
+        install_video_plugin(si, history, save, artifact)
+        models = si.call("GET", "/api/plugin/task/si-video")["meta"]["models"]
+        if direct.difference(models):
+            raise ValueError("Missing video preset")
     for name, spec in plan["channels"].items():
         if name in plan["existing"]:
             continue
@@ -451,7 +519,7 @@ def apply(si, plan, keys, journal):
             vendors[vendor["name"]] = added["id"]
         endpoints = row["supported_endpoint_types"]
         family = plan["routes"][name][0]
-        if family == "leo":
+        if row["tags"] == "Video":
             endpoints = ["openai-video"]
         if family == "gpt":
             endpoints = ["openai"]
@@ -525,6 +593,13 @@ def rollback(si, journal):
     for meta in history["metadata"]:
         if si.call("GET", "/api/models/" + str(meta["id"]))["model_name"] == meta["name"]:
             si.call("PUT", "/api/models/?status_only=true", {"id": meta["id"], "status": 0})
+    if history.get("plugin_hash") and any(p["meta"]["key"] == "si-video" for p in si.call("GET", "/api/plugin/task")):
+        plugin = si.call("GET", "/api/plugin/task/si-video")
+        if hashlib.sha256(plugin["source"].encode()).hexdigest() != history["plugin_hash"]:
+            raise ValueError("Video plugin changed since import")
+        si.call("POST", "/api/plugin/task/si-video/status", {"enabled": False})
+    for key in history.get("disabled", []):
+        si.call("POST", f"/api/plugin/task/{key}/status", {"enabled": True})
 
 
 
@@ -533,6 +608,7 @@ def main():
     parser.add_argument("--inventory", type=Path, help="3.5 pre read-only inventory export")
     parser.add_argument("--apply", action="store_true")
     parser.add_argument("--journal", type=Path)
+    parser.add_argument("--video-artifact", type=Path)
     parser.add_argument("--rollback", action="store_true")
     args = parser.parse_args()
     si = Gateway(os.environ["NEWAPI_SI_BASE"], os.environ["NEWAPI_SI_USER_ID"], os.environ["NEWAPI_SI_TOKEN"])
@@ -546,6 +622,7 @@ def main():
     if not args.inventory:
         parser.error("--inventory is required")
     keys = {k: os.getenv(env) for k, env in {"leo": "LEO_API_KEY", "imgs": "IMGS_API_KEY",
+            "lingya": "LINGYA_API_KEY", "flow": "FLOW2API_API_KEY",
             "gpt": "ZCAPI_GPT_KEY", "claude": "ZCAPI_CLAUDE_KEY"}.items()}
     plan = prepare(si, json.loads(args.inventory.read_bytes()), keys, PURCHASE_GROUPS)
     print(encode({"models": len(plan["catalog"]["data"]), "sources": plan["sources"],
@@ -553,7 +630,7 @@ def main():
     if args.apply:
         if any(not keys[route[0]] for route in plan["routes"].values()):
             raise ValueError("Missing source API keys")
-        apply(si, plan, keys, args.journal)
+        apply(si, plan, keys, args.journal, args.video_artifact)
 
 
 if __name__ == "__main__":
