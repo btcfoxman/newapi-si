@@ -26,6 +26,24 @@ import { getConfiguredGroupRatio, getDisplayGroupRatio } from './model-helpers'
 // Price Calculation Utilities
 // ----------------------------------------------------------------------------
 
+// Remove floating-point noise from group and unit conversions before ceiling.
+// The importer already rounds the actual USD rates with decimal arithmetic.
+export function ceilUnitPrice(value: number): number {
+  return Math.ceil(Number((value * 1000).toPrecision(15))) / 1000
+}
+
+export function formatSquarePrice(value: number, showSymbol = true): string {
+  const rounded = ceilUnitPrice(value)
+  const formatted = formatBillingCurrencyFromUSD(rounded, {
+    showSymbol,
+    digitsLarge: 3,
+    digitsSmall: 3,
+    abbreviate: false,
+  })
+  // Converting a per-million rate to per-thousand can lose precision.
+  return rounded > Number(value.toPrecision(15)) ? `≈${formatted}` : formatted
+}
+
 /**
  * Strip trailing zeros from formatted price string while preserving currency symbols
  */
@@ -166,12 +184,7 @@ export function formatPrice(
   )
 
   const price = priceInUSD / TOKEN_UNIT_DIVISORS[tokenUnit]
-  return formatBillingCurrencyFromUSD(price, {
-    showSymbol: showCurrencySymbol,
-    digitsLarge: 4,
-    digitsSmall: 6,
-    abbreviate: false,
-  })
+  return formatSquarePrice(price, showCurrencySymbol)
 }
 
 /**
@@ -202,11 +215,7 @@ export function formatGroupPrice(
   )
 
   const price = priceInUSD / TOKEN_UNIT_DIVISORS[tokenUnit]
-  return formatBillingCurrencyFromUSD(price, {
-    digitsLarge: 4,
-    digitsSmall: 6,
-    abbreviate: false,
-  })
+  return formatSquarePrice(price)
 }
 
 // Explicit group prices already include that group's pricing rule. Only
@@ -252,11 +261,7 @@ export function formatFixedPrice(
     usdExchangeRate
   )
 
-  return formatBillingCurrencyFromUSD(priceInUSD, {
-    digitsLarge: model.group_model_price ? 6 : 4,
-    digitsSmall: model.group_model_price ? 6 : 4,
-    abbreviate: false,
-  })
+  return formatSquarePrice(priceInUSD)
 }
 
 /**
@@ -283,10 +288,5 @@ export function formatRequestPrice(
     usdExchangeRate
   )
 
-  return formatBillingCurrencyFromUSD(priceInUSD, {
-    showSymbol: showCurrencySymbol,
-    digitsLarge: model.group_model_price ? 6 : 4,
-    digitsSmall: model.group_model_price ? 6 : 4,
-    abbreviate: false,
-  })
+  return formatSquarePrice(priceInUSD, showCurrencySymbol)
 }

@@ -10,6 +10,30 @@ import requests
 import reimport_si as imp
 
 
+def verify_alias_pricing():
+    alias, target = "wan-3.0", "wan-3.0-jkn"
+    schema = {"seconds": {"type": "number"}}
+    old = {imp.MODE: "tiered_expr", imp.EXPR: 'tier("video", u("seconds") * 0.074118)'}
+    new = {**old, imp.EXPR: 'tier("video", u("seconds") * 0.075)'}
+    routes = {alias: ("leo", imp.LEO, 61, target)}
+    entry = {"model_name": alias, "usage_schema": schema, "version": "v1", "configured": {}}
+    snapshot = {"entries": [entry, {"model_name": target, "usage_schema": schema, "configured": old}]}
+    with patch.object(imp.Gateway, "call", return_value=snapshot):
+        si = imp.Gateway("http://127.0.0.1:3010", 1, "unused")
+        assert imp.alias_price_updates(si, routes)[0]["pricing"] == old
+        entry["configured"] = old
+        assert not imp.alias_price_updates(si, routes)
+        pending = [{"model_name": target, "pricing": new}]
+        assert imp.alias_price_updates(si, routes, pending)[0]["pricing"] == new
+        entry["usage_schema"] = {}
+        try:
+            imp.alias_price_updates(si, routes, pending)
+        except ValueError as error:
+            assert "Unverified usage" in str(error)
+        else:
+            raise AssertionError("Missing alias usage schema accepted")
+
+
 def verify():
     assert os.environ["GITHUB_ACTIONS"] == "true"
     base = "http://127.0.0.1:3010"
@@ -19,7 +43,8 @@ def verify():
     identity = requests.post(base + "/api/user/login", json=user, timeout=10).json()["data"]
     si = imp.Gateway(base, identity["user"]["id"], identity["access_token"])
     si.call("PUT", "/api/option/", {"key": "USDExchangeRate", "value": "6.8"})
-    inventory = {"image_routes": ["gpt-image-2"], "leo": [], "lingya": [], "flow": []}
+    inventory = {"image_routes": ["gpt-image-2"], "leo": [], "leo_models": [],
+                 "lingya": [], "flow": ["nano-banana-3"]}
     models = {"gpt": {"gpt-6-sol", "gpt-6.2-astra", "gpt-image-2.6", "unknown"},
               "claude": {"claude-haiku-5-5", "claude-opus-4-6"}}
     keys = {k: secrets.token_hex(16) for k in ("gpt", "claude", "imgs")}
@@ -27,6 +52,12 @@ def verify():
         journal = Path(temp) / "snapshot.json"
         plan = imp.prepare(si, inventory, keys, imp.PURCHASE_GROUPS)
         assert len(plan["routes"]) == 5
+        assert plan["sources"]["flow"]["pending"] == ["nano-banana-3"]
+        assert plan["routes"]["gpt-image-2"][0] == "imgs"
+        assert imp.usd("0.85", imp.MARKUP, "6.8") == 0.15
+        assert imp.usd("0.00001", imp.MARKUP, "6.8") == 0.001
+        assert imp.usd("0.36", imp.MARKUP, "6.8") == 0.064
+        verify_alias_pricing()
         imp.apply(si, plan, keys, journal)
         assert all(key not in journal.read_text() for key in keys.values())
         def prices(lang):
@@ -37,13 +68,15 @@ def verify():
         rows = prices("en")
         assert len(rows) == 81 and "gpt-image-2.6" not in rows
         assert {k for k, m in rows.items() if m["available"]} == set(plan["routes"])
-        assert rows["gpt-image-2"]["model_price"] == 0.010588
-        assert rows["minimax-h3"]["group_model_price"]["default"] == 0.044118
-        assert rows["happyhorse-1.0"]["group_pricing_rule"]["official"]["dimensions"]["resolution_prices"]["1080p"] == 0.052941
+        assert rows["gpt-image-2"]["model_price"] == 0.011
+        assert rows["minimax-h3"]["group_model_price"]["default"] == 0.045
+        assert rows["happyhorse-1.0"]["group_pricing_rule"]["official"]["dimensions"]["resolution_prices"]["1080p"] == 0.053
         assert rows["sd-2-5"]["group_pricing_rule"]["default"]["reference_video"]["max_seconds"] == 30
         assert 'len < 272000' in rows["gpt-6-sol"]["billing_expr"]
         assert 'p * 0.36 + c * 1.8' in rows["gpt-6-sol"]["billing_expr"]
         assert 'len < 100001' in rows["claude-haiku-5-5"]["billing_expr"]
+        assert 'cr * 0.001 + cc * 0.008' in rows["claude-haiku-5-5"]["billing_expr"]
+        assert rows["nano-banana-2-lite"]["group_pricing_rule"]["default"]["dimensions"]["resolution_prices"] == {"1k": 0.009, "2k": 0.009}
         assert 'cc1h * 0.6' in rows["claude-opus-4-6"]["billing_expr"]
         for language in ("zhCN", "zhTW", "ja", "fr", "vi", "ru"):
             localized = prices(language)

@@ -105,7 +105,7 @@ describe('model cards', () => {
         selectedGroup='premium'
       />
     )
-    expect(screen.getByText(/\$0.052941/)).toHaveTextContent(/\$0.052941\s*\/\s*second/)
+    expect(screen.getByText(/\$0\.053/)).toHaveTextContent(/\$0\.053\s*\/\s*second/)
     expect(screen.getByText('Not available')).toBeInTheDocument()
     expect(screen.getByText('Per Second')).toBeInTheDocument()
   })
@@ -413,7 +413,7 @@ describe('model cards', () => {
     expect(screen.queryByText('Per-request')).not.toBeInTheDocument()
   })
 
-  it('preserves expression prices and makes the selected token unit explicit', () => {
+  it('marks rounded 1K expression prices as approximate', () => {
     render(
       <ModelCard
         model={pricingModel({
@@ -429,10 +429,10 @@ describe('model cards', () => {
       />
     )
     expect(screen.getByText('Input').parentElement).toHaveTextContent(
-      /\$0.0045\s*\/\s*1K/
+      /≈\$0\.005\s*\/\s*1K/
     )
     expect(screen.getByText('Output').parentElement).toHaveTextContent(
-      /\$0.0225\s*\/\s*1K/
+      /≈\$0\.023\s*\/\s*1K/
     )
   })
 

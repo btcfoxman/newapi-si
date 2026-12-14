@@ -1,0 +1,57 @@
+"""Read the four 3.5 pre services over loopback and export only model capabilities.
+
+Run via SSH stdin, e.g. ssh pre35 python3 - < inventory.py > inventory.json.
+No files are written on the host. No task, generation or account endpoint is used.
+"""
+import json
+import subprocess
+import tomllib
+import urllib.request
+
+
+def get(port, path, key):
+    request = urllib.request.Request(f"http://127.0.0.1:{port}{path}",
+                                     headers={"Authorization": "Bearer " + key})
+    with urllib.request.urlopen(request, timeout=12) as response:
+        return json.load(response)
+
+
+def contract(product):
+    public = {field: product[field] for field in (
+        "model", "family", "enabled", "kind", "version", "default_resolution")}
+    public["resolutions"] = {
+        resolution: {key: variant["rule"].get(key)
+                     for key in ("mode", "reference_mode", "max_seconds", "max_reference_seconds")}
+        for resolution, variant in product["resolutions"].items()
+    }
+    return public
+
+
+def main():
+    sources = {}
+    for name, port in [("leo", 8792), ("lingya", 8787), ("imgs", 8790), ("flow", None)]:
+        container = json.loads(subprocess.check_output(["docker", "inspect", name + "2api"]))[0]
+        env = dict(pair.split("=", 1) for pair in container["Config"]["Env"])
+        if name in ("leo", "lingya"):
+            catalog = get(port, "/internal/billing/catalog", env[name.upper() + "_COST_SYNC_TOKEN"])
+            sources[name] = [contract(p) for p in catalog["products"]]
+            if name == "leo":
+                models = get(port, "/v1/models", env["LEO_API_KEY"])
+                sources["leo_models"] = [item["id"] for item in models["data"]]
+        elif name == "imgs":
+            sources[name] = get(port, "/api/image-rules", env["IMGS_ADMIN_TOKEN"])["models"]
+            settings = get(port, "/api/settings", env["IMGS_ADMIN_TOKEN"])
+            routes = json.loads(settings.get("image_model_routes_json") or "{}")
+            sources["image_routes"] = list(routes)
+        elif name == "flow":
+            config = next(m["Source"] for m in container["Mounts"]
+                          if m["Destination"] == "/app/config/setting.toml")
+            with open(config, "rb") as file:
+                key = tomllib.load(file)["global"]["api_key"]
+            models = get(int(env["FLOW2API_HOST_PORT"]), "/v1/models", key)
+            sources[name] = [item["id"] for item in models["data"]]
+    print(json.dumps(sources))
+
+
+if __name__ == "__main__":
+    main()

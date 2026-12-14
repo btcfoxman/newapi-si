@@ -16,8 +16,6 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { formatBillingCurrencyFromUSD } from '@/lib/currency'
-
 import { TOKEN_UNIT_DIVISORS } from '../constants'
 import type {
   BillingUsageSchema,
@@ -43,6 +41,7 @@ import {
 } from './cache-pricing'
 import { getDisplayGroupRatio } from './model-helpers'
 import { withPluginPricing } from './plugin-pricing'
+import { formatSquarePrice } from './price'
 import {
   evaluateTaskVisualConfig,
   getTaskNumberFields,
@@ -222,12 +221,7 @@ export function formatDynamicUnitPrice(
     usdExchangeRate
   )
 
-  return formatBillingCurrencyFromUSD(displayPrice, {
-    showSymbol: options.showCurrencySymbol ?? true,
-    digitsLarge: 4,
-    digitsSmall: 6,
-    abbreviate: false,
-  })
+  return formatSquarePrice(displayPrice, options.showCurrencySymbol)
 }
 
 export function formatTaskUsageUnitPrice(
@@ -245,12 +239,7 @@ export function formatTaskUsageUnitPrice(
     usdExchangeRate
   )
 
-  return formatBillingCurrencyFromUSD(displayPrice, {
-    showSymbol: options.showCurrencySymbol ?? true,
-    digitsLarge: 4,
-    digitsSmall: 6,
-    abbreviate: false,
-  })
+  return formatSquarePrice(displayPrice, options.showCurrencySymbol)
 }
 
 export function getDynamicPricingTiers(

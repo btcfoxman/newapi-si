@@ -2,8 +2,9 @@
 import argparse
 import json
 import os
-from decimal import Decimal, ROUND_HALF_UP
+from decimal import Decimal, ROUND_CEILING
 from pathlib import Path
+from urllib.parse import urlencode
 
 import requests
 
@@ -27,8 +28,8 @@ def amount(value):
     return price
 
 
-def usd(base, factor):
-    price = (amount(base) * factor).quantize(Decimal("0.000001"), rounding=ROUND_HALF_UP)
+def usd(base, factor, exchange=1):
+    price = (amount(base) * factor / amount(exchange)).quantize(Decimal("0.001"), rounding=ROUND_CEILING)
     return float(amount(price))
 
 
@@ -38,7 +39,7 @@ def number(value):
 
 def token_expression(tiers, fields, threshold=None):
     def leaf(name, coefficients):
-        terms = [f"{key} * {number(value)}" for key, value in zip(fields, coefficients)]
+        terms = [f"{key} * {number(value)}" for key, value in zip(fields, coefficients, strict=True)]
         return f'tier("{name}", {" + ".join(terms)})'
 
     if len(tiers) == 1:
@@ -46,7 +47,7 @@ def token_expression(tiers, fields, threshold=None):
     return f'len < {threshold} ? {leaf("standard", tiers[0])} : {leaf("long context", tiers[1])}'
 
 
-def convert_primary(row, factor):
+def convert_primary(row, exchange):
     if row["quota_type"] == 0:
         # Legacy input ratios price 500k tokens. Expressions use USD per million.
         price = amount(row["model_ratio"]) * 2
@@ -56,21 +57,23 @@ def convert_primary(row, factor):
             if key in row:
                 fields.append(field)
                 rates.append(price * amount(row[key]))
-        converted = [usd(rate, factor) for rate in rates]
+        converted = [usd(rate, MARKUP, exchange) for rate in rates]
         row["model_ratio"] = converted[0] / 2
+        for key, rate in zip(("completion_ratio", "cache_ratio", "create_cache_ratio"), converted[1:]):
+            row[key] = rate / converted[0]
         row["billing_mode"] = "tiered_expr"
         row["billing_expr"] = token_expression([converted], fields)
         return
-    row["model_price"] = usd(row["model_price"], factor)
+    row["model_price"] = usd(row["model_price"], MARKUP, exchange)
     for group, rule in row.get("group_pricing_rule", {}).items():
         if row["group_model_price"][group] != rule["base_price"]:
             raise ValueError("Group price conflict for " + row["model_name"])
-        row["group_model_price"][group] = rule["base_price"] = usd(rule["base_price"], factor)
+        row["group_model_price"][group] = rule["base_price"] = usd(rule["base_price"], MARKUP, exchange)
         dimension = rule.get("dimensions", {})
         if "price" in dimension:
-            dimension["price"] = usd(dimension["price"], factor)
+            dimension["price"] = usd(dimension["price"], MARKUP, exchange)
         for resolution, price in dimension.get("resolution_prices", {}).items():
-            dimension["resolution_prices"][resolution] = usd(price, factor)
+            dimension["resolution_prices"][resolution] = usd(price, MARKUP, exchange)
 
 
 def merge_zcapi(row, entry, fields, factor):
@@ -90,7 +93,8 @@ def merge_zcapi(row, entry, fields, factor):
     row.update(quota_type=0, model_price=0, model_ratio=first[0] / 2,
                completion_ratio=first[1] / first[0], cache_ratio=first[2] / first[0],
                create_cache_ratio=first[3] / first[0], billing_mode="tiered_expr",
-               billing_expr=token_expression(tiers, fields, entry.get("long_context_from")))
+               billing_expr=token_expression(tiers, fields if claude else fields[:4],
+                                             entry.get("long_context_from")))
 
 
 def billing_expression(row):
@@ -142,7 +146,7 @@ def load_catalog(exchange, purchase_groups):
         raise ValueError("Duplicate primary model")
     for name, row in rows.items():
         if name not in supplement["models"]:
-            convert_primary(row, MARKUP / amount(exchange))
+            convert_primary(row, exchange)
     for name, entry in supplement["models"].items():
         row = rows.setdefault(name, {"model_name": name, "enable_groups": ["default"]})
         family = name.split("-")[0]
@@ -193,7 +197,7 @@ def plan_routes(catalog, inventory, zcapi, channels):
     # A raw model listing does not prove that an async task will return
     # measured usage. Require the deployed contract and its exact resolution.
     sources = {c["models"]: c for c in channels if c.get("tag") == "reimport-si:v2"
-               and c["type"] == 61 and c["base_url"].rstrip("/") == LEO and c["status"] == 1}
+               and c["type"] == 61 and (c.get("base_url") or "").rstrip("/") == LEO and c["status"] == 1}
     for product in inventory["leo"]:
         name, target = product["family"], product["model"]
         channel = sources.get(target)
@@ -206,11 +210,36 @@ def plan_routes(catalog, inventory, zcapi, channels):
         rule = rows[name].get("group_pricing_rule", {}).get("default", {})
         if rule.get("billing_mode") != "per_second" or rule.get("reference_video"):
             continue
-        if name not in ("wan-3.0", "wan-3.0-prime", "minimax-h3", "happyhorse-1.1",
+        # The case-folded MiniMax-H3 name already belongs to a different
+        # channel contract, so it cannot be exposed as a mapping alias.
+        if name not in ("wan-3.0", "wan-3.0-prime", "happyhorse-1.1",
                         "hailuo-2.3", "muse-video", "vidu-q4"):
+            continue
+        if not product["resolutions"] or any(
+                r["mode"] != "per_second" or r["reference_mode"] != "off"
+                for r in product["resolutions"].values()):
             continue
         routes[name] = ("leo", LEO, 61, target)
     return routes
+
+
+def source_coverage(catalog, inventory, zcapi, routes):
+    names = {r["model_name"] for r in catalog["data"]}
+    candidates = {
+        "leo": set(inventory["leo_models"]) | {p["family"] for p in inventory["leo"] if p["enabled"]},
+        "lingya": {p["family"] for p in inventory["lingya"] if p["enabled"]},
+        "flow": set(inventory["flow"]),
+        "imgs": set(inventory["image_routes"]),
+        **zcapi,
+    }
+    report = {}
+    for source, models in candidates.items():
+        active = {n for n, route in routes.items() if route[0] == source}
+        pending = (models & names) - routes.keys()
+        if source == "gpt":
+            pending = {n for n in pending if not n.startswith("gpt-image-")}
+        report[source] = {"active": sorted(active), "pending": sorted(pending)}
+    return report
 
 
 def channel_specs(catalog, routes):
@@ -327,8 +356,14 @@ def prepare(si, inventory, keys, purchase_groups):
             raise ValueError("Managed channel changed, review before updating " + name)
     settings = import_options(catalog, translations)
     before = {key: options.get(key, "") for key in settings if options.get(key) != settings[key]}
-    pricing = price_updates(catalog, routes, si.call("GET", "/api/option/model_pricing"))
+    snapshot = si.call("GET", "/api/option/model_pricing")
+    pricing = price_updates(catalog, routes, snapshot)
+    # Reprice active aliases atomically with their targets. Newly staged
+    # channels need to be enabled before the gateway can resolve the alias.
+    if any(c["type"] == 61 for c in existing.values()):
+        pricing.extend(alias_price_updates(si, routes, pricing))
     return {"catalog": catalog, "options": {k: settings[k] for k in before}, "before": before,
+            "sources": source_coverage(catalog, inventory, zcapi, routes),
             "prices": pricing, "routes": routes, "channels": specs,
             "existing": {k: c["id"] for k, c in existing.items()}}
 
@@ -342,11 +377,47 @@ def verify_prices(si, changes):
         change["applied_version"] = entry["version"]
 
 
+def alias_price_updates(si, routes, pending=()):
+    # Alias schemas become available only after the channel is enabled.
+    # Discovery checks pricing on the public ID, settlement on the target.
+    aliases = {n: route[3] for n, route in routes.items() if route[3]}
+    if not aliases:
+        return []
+    query = urlencode({"model": [*aliases, *aliases.values()]}, doseq=True)
+    snapshot = si.call("GET", "/api/option/model_pricing?" + query)
+    entries = {e["model_name"]: e for e in snapshot["entries"]}
+    updates = {item["model_name"]: item["pricing"] for item in pending}
+    changes = []
+    for name, target in aliases.items():
+        entry = entries[name]
+        pricing = entries[target]["configured"]
+        schema = entry.get("usage_schema", {})
+        if "seconds" not in schema or schema != entries[target].get("usage_schema"):
+            raise ValueError("Unverified usage schema for " + name)
+        previous = {key: pricing[key] for key in (MODE, EXPR)}
+        desired = {key: updates.get(target, pricing)[key] for key in (MODE, EXPR)}
+        if entry["configured"] == desired:
+            continue
+        if entry["configured"] and entry["configured"] != previous:
+            raise ValueError("Existing alias pricing differs for " + name)
+        changes.append({"model_name": name, "expected_version": entry["version"],
+                        "pricing": desired, "before": entry["configured"]})
+    return changes
+
+
 def apply(si, plan, keys, journal):
     # Save a rollback record before any write. No channel keys, session data or
     # unrelated site settings are included in the journal.
-    history = {"before": plan["before"], "after": plan["options"], "prices": plan["prices"],
+    history = {"before": plan["before"], "after": plan["options"], "prices": list(plan["prices"]),
                "created": {}, "metadata": []}
+
+    def write_prices(changes):
+        si.call("PATCH", "/api/option/model_pricing", {"changes": [
+            {k: change[k] for k in ("model_name", "pricing", "expected_version")}
+            for change in changes]})
+        verify_prices(si, changes)
+        save()
+
     def save():
         tmp = journal.with_suffix(".tmp")
         tmp.write_text(encode(history), encoding="utf-8")
@@ -366,11 +437,7 @@ def apply(si, plan, keys, journal):
         if si.call("GET", "/api/channel/" + str(created["id"]))["status"] != 2:
             raise ValueError("Channel was not staged disabled")
     if plan["prices"]:
-        si.call("PATCH", "/api/option/model_pricing", {"changes": [
-            {k: change[k] for k in ("model_name", "pricing", "expected_version")}
-            for change in plan["prices"]]})
-        verify_prices(si, plan["prices"])
-        save()
+        write_prices(plan["prices"])
     catalog = plan["catalog"]
     vendors = {v["name"]: v["id"] for v in si.all("/api/vendors/")}
     originals = {m["model_name"]: m for m in si.all("/api/models/")}
@@ -408,6 +475,17 @@ def apply(si, plan, keys, journal):
         config = si.call("GET", f"/api/channel/{channel_id}")
         if config["status"] != 1 or config["models"] != plan["channels"][name]["models"]:
             raise ValueError("Channel readback differs for " + name)
+    try:
+        aliases = alias_price_updates(si, plan["routes"])
+        if aliases:
+            history["prices"].extend(aliases)
+            save()
+            write_prices(aliases)
+    except Exception:
+        for name, channel_id in history["created"].items():
+            if plan["channels"][name]["type"] == 61:
+                si.call("POST", f"/api/channel/{channel_id}/status", {"status": 2})
+        raise
     if CATALOG in plan["options"]:
         si.call("PUT", "/api/option/", {"key": CATALOG, "value": plan["options"][CATALOG]})
     current = si.options()
@@ -470,7 +548,7 @@ def main():
     keys = {k: os.getenv(env) for k, env in {"leo": "LEO_API_KEY", "imgs": "IMGS_API_KEY",
             "gpt": "ZCAPI_GPT_KEY", "claude": "ZCAPI_CLAUDE_KEY"}.items()}
     plan = prepare(si, json.loads(args.inventory.read_bytes()), keys, PURCHASE_GROUPS)
-    print(encode({"models": len(plan["catalog"]["data"]), "routes": sorted(plan["routes"]),
+    print(encode({"models": len(plan["catalog"]["data"]), "sources": plan["sources"],
                   "prices": len(plan["prices"]), "settings": list(plan["options"])}))
     if args.apply:
         if any(not keys[route[0]] for route in plan["routes"].values()):
