@@ -42,7 +42,7 @@ jobs:
           tags: ghcr.io/btcfoxman/newapi-si:${{ github.sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
-      - name: Validate fresh isolated SQLite startup and API authentication
+      - name: Verify PostgreSQL deployment, database migration and API authentication
         env:
           IMAGE_TAG: ${{ github.sha }}
         run: |
@@ -50,16 +50,14 @@ jobs:
           bash -n deploy/bootstrap-account.sh
           bash -n deploy/activate.sh
           cd deploy
-          printf 'SESSION_SECRET=%s\n' "$(openssl rand -hex 32)" > .env
-          docker compose config --quiet
-          docker compose up -d --no-build --pull never
-          trap 'docker compose logs --tail 80; docker compose down' EXIT
+          bash verify-databases.sh
+          trap 'docker compose down' EXIT
           for attempt in $(seq 1 60); do
             if curl -fsS http://127.0.0.1:3010/api/status > /tmp/status.json; then break; fi
             sleep 3
           done
           jq -e '.success == true' /tmp/status.json
-          curl -fsS http://127.0.0.1:3010/api/setup | jq -e '.success == true and .data.status == false and .data.database_type == "sqlite"'
+          curl -fsS http://127.0.0.1:3010/api/setup | jq -e '.success == true and .data.status == false and .data.database_type == "postgres"'
           code=$(curl -s -o /tmp/models.json -w '%{http_code}' http://127.0.0.1:3010/v1/models)
           test "$code" = 401
           for origin in https://iapi.si https://api.iapi.si; do
@@ -70,6 +68,11 @@ jobs:
             code=$(curl -sS -o /dev/null -w '%{http_code}' -X POST -H "Origin: $origin" http://127.0.0.1:3010/api/user/auth/refresh)
             test "$code" = 403
           done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: postgres-schema-${{ github.sha }}
+          path: postgres-schema.sql
+          retention-days: 14
       - name: Publish validated image
         env:
           IMAGE_TAG: ${{ github.sha }}

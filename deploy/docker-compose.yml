@@ -11,10 +11,13 @@ services:
     volumes:
       - ./data:/data
       - ./logs:/app/logs
+    networks: [default, database]
     env_file: .env
     environment:
       TZ: Asia/Shanghai
-      SQLITE_PATH: /data/new-api.db
+      SQL_DSN: ${SQL_DSN:?PostgreSQL connection required}
+      SQL_MAX_IDLE_CONNS: "10"
+      SQL_MAX_OPEN_CONNS: "50"
       SESSION_COOKIE_SECURE: "true"
       SESSION_COOKIE_TRUSTED_URL: https://iapi.si,https://api.iapi.si
       GENERATE_DEFAULT_TOKEN: "false"
@@ -29,3 +32,8 @@ services:
       options:
         max-size: 20m
         max-file: "3"
+
+networks:
+  database:
+    external: true
+    name: newapi-si-database

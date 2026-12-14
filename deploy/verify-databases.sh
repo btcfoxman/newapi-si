@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# Isolated test databases on an ephemeral GitHub-hosted runner.
+set -euo pipefail
+test "${GITHUB_ACTIONS:-}" = true
+test ! -e .env
+umask 077
+image=ghcr.io/btcfoxman/newapi-si:$IMAGE_TAG
+mysql_password=$(openssl rand -hex 32)
+echo "::add-mask::$mysql_password"
+printf 'SESSION_SECRET=%s\n' "$(openssl rand -hex 32)" > .env
+docker compose -f postgres-compose.yml pull postgres
+bash init-postgres.sh
+cat .secrets/postgres.env >> .env
+docker compose config --quiet
+docker compose up -d --no-build --pull never --wait --wait-timeout 120
+url=http://127.0.0.1:3010/api/setup
+curl -fsS "$url" | jq -e '.data.status == false and .data.database_type == "postgres"'
+docker compose stop newapi-si
+pg=(docker exec -i newapi-si-postgres)
+"${pg[@]}" psql -U newapi -Atc 'SHOW server_version'
+"${pg[@]}" pg_dump -U newapi -s -O -x newapi > ../postgres-schema.sql
+"${pg[@]}" createdb -U postgres -O newapi rehearsal
+"${pg[@]}" psql -Xq -U newapi -d rehearsal -v ON_ERROR_STOP=1 < ../postgres-schema.sql
+
+docker network create ci-databases
+docker run -d --name ci-mysql --network ci-databases -e MYSQL_DATABASE=newapi \
+    -e MYSQL_ROOT_PASSWORD="$mysql_password" -e MYSQL_USER=newapi -e MYSQL_PASSWORD="$mysql_password" \
+    mysql:8.4@sha256:32e5836cf9530d670b55a27114f647c7d6bca27efacb87b47f83b41e7362c378
+for engine in sqlite mysql; do
+    dsn=local
+    if [[ $engine == mysql ]]; then
+        for attempt in {1..60}; do
+            if docker exec -e MYSQL_PWD="$mysql_password" ci-mysql mysql -h127.0.0.1 -unewapi -Nse 'SELECT VERSION()' newapi 2>/dev/null; then break; fi
+            sleep 2
+        done
+        dsn="newapi:$mysql_password@tcp(ci-mysql:3306)/newapi?charset=utf8mb4&parseTime=true"
+    fi
+    docker run -d --name "ci-$engine-app" --network ci-databases -p 127.0.0.1:3010:3000 \
+        -e SQL_DSN="$dsn" -e SQLITE_PATH=/data/source.db -e SESSION_SECRET="$(openssl rand -hex 32)" \
+        -e GENERATE_DEFAULT_TOKEN=false "$image"
+    curl --retry 12 --retry-delay 2 --retry-all-errors -fsS "$url" | jq -e --arg engine "$engine" '.data.database_type == $engine and .data.status == false'
+    pw="Aa1!$(openssl rand -hex 12)"
+    jq -nc --arg pw "$pw" '{username:"ciadmin", password:$pw, confirmPassword:$pw}' |
+        curl -fsS -H 'Content-Type: application/json' --data-binary @- "$url" | jq -e '.success'
+    docker restart "ci-$engine-app"
+    curl --retry 12 --retry-delay 2 --retry-all-errors -fsS "$url" | jq -e '.data.status'
+    docker stop "ci-$engine-app"
+done
+docker cp ci-sqlite-app:/data/. ../sqlite-source
+python3 import-sqlite.py ../sqlite-source/source.db rehearsal
+export SQL_DSN="$(sed 's/^SQL_DSN=//;s@/newapi?@/rehearsal?@' .secrets/postgres.env)"
+for run in 1 2; do
+    docker compose up -d --no-build --pull never --wait --wait-timeout 120
+    curl -fsS "$url" | jq -e '.success and .data.status'
+    test "$("${pg[@]}" psql -U newapi -d rehearsal -Atc "SELECT count(*) FROM users WHERE username='ciadmin' AND role=100")" = 1
+    docker compose stop newapi-si
+done
+unset SQL_DSN
+docker compose up -d --no-build --pull never --wait --wait-timeout 120
