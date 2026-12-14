@@ -1,0 +1,610 @@
+{
+  "currency": "USD",
+  "token_fields": [
+    "p",
+    "c",
+    "cr",
+    "cc",
+    "cc1h"
+  ],
+  "group_ratio": {
+    "cc-kiro": 0.05,
+    "cc-kiro-high-huan": 0.1,
+    "cc-kiro-enterprise": 0.3,
+    "cc-kiro-external": 0.65,
+    "cc-kiro-standard": 0.22,
+    "cc-kiro-direct": 0.7,
+    "cc-max": 0.8,
+    "claude-code-max": 1.4,
+    "cc-awsq": 0.15,
+    "cc-awsq-pure": 0.22,
+    "cursor": 0.85,
+    "codex": 0.07,
+    "team": 0.08,
+    "gpt-economy": 0.05,
+    "gpt-pro": 0.22,
+    "gpt-smart": 0.22,
+    "plus": 0.15,
+    "official-key": 0.35
+  },
+  "models": {
+    "claude-opus-4-5-20251101": {
+      "groups": [
+        "cc-kiro",
+        "cc-kiro-high-huan",
+        "cc-max"
+      ],
+      "tiers": [
+        [
+          5,
+          25,
+          0.5,
+          6.25,
+          10
+        ]
+      ]
+    },
+    "claude-opus-4-5": {
+      "groups": [
+        "cc-kiro-direct"
+      ],
+      "tiers": [
+        [
+          5,
+          25,
+          0.5,
+          6.25,
+          10
+        ]
+      ]
+    },
+    "claude-sonnet-4-5-20250929": {
+      "groups": [
+        "cc-kiro",
+        "cc-kiro-high-huan"
+      ],
+      "tiers": [
+        [
+          3,
+          15,
+          0.3,
+          3.75,
+          6
+        ]
+      ]
+    },
+    "claude-opus-5": {
+      "groups": [
+        "cc-kiro",
+        "cc-kiro-high-huan",
+        "cc-kiro-direct",
+        "cc-kiro-external",
+        "cc-kiro-enterprise",
+        "cc-max",
+        "claude-code-max",
+        "cursor"
+      ],
+      "tiers": [
+        [
+          5,
+          25,
+          0.5,
+          6.25,
+          10
+        ]
+      ]
+    },
+    "claude-sonnet-5-5": {
+      "groups": [
+        "cc-kiro",
+        "cc-kiro-high-huan",
+        "cc-kiro-direct",
+        "cc-kiro-external",
+        "cc-kiro-enterprise",
+        "cc-max",
+        "claude-code-max",
+        "cursor",
+        "cc-awsq",
+        "cc-awsq-pure",
+        "cc-kiro-standard"
+      ],
+      "tiers": [
+        [
+          2,
+          10,
+          0.1,
+          2.5,
+          4
+        ]
+      ]
+    },
+    "claude-haiku-4-5-20251001": {
+      "groups": [
+        "cc-kiro",
+        "cc-kiro-high-huan",
+        "cc-max"
+      ],
+      "tiers": [
+        [
+          1,
+          5,
+          0.1,
+          1.25,
+          2
+        ]
+      ]
+    },
+    "claude-opus-5-5": {
+      "groups": [
+        "cc-kiro",
+        "cc-kiro-high-huan",
+        "cc-kiro-direct",
+        "cc-kiro-external",
+        "cc-kiro-enterprise",
+        "cc-max",
+        "claude-code-max",
+        "cursor",
+        "cc-awsq",
+        "cc-awsq-pure",
+        "cc-kiro-standard"
+      ],
+      "tiers": [
+        [
+          4,
+          20,
+          0.2,
+          5,
+          8
+        ]
+      ]
+    },
+    "claude-haiku-4-5": {
+      "groups": [
+        "cc-kiro",
+        "cc-kiro-high-huan",
+        "cc-max",
+        "cc-kiro-direct",
+        "claude-code-max"
+      ],
+      "tiers": [
+        [
+          1,
+          5,
+          0.1,
+          1.25,
+          2
+        ]
+      ]
+    },
+    "claude-sonnet-4-5": {
+      "groups": [
+        "cc-kiro",
+        "cc-kiro-high-huan",
+        "cc-kiro-direct",
+        "cc-kiro-external"
+      ],
+      "tiers": [
+        [
+          3,
+          15,
+          0.3,
+          3.75,
+          6
+        ]
+      ]
+    },
+    "claude-haiku-5-5": {
+      "groups": [
+        "cc-kiro",
+        "cc-kiro-high-huan",
+        "cc-kiro-direct",
+        "cc-kiro-external",
+        "cc-kiro-enterprise",
+        "cc-max",
+        "claude-code-max",
+        "cursor",
+        "cc-awsq",
+        "cc-awsq-pure",
+        "cc-kiro-standard"
+      ],
+      "tiers": [
+        [
+          0.1,
+          0.5,
+          0.01,
+          0.125,
+          0.2
+        ],
+        [
+          0.5,
+          2.5,
+          0.05,
+          0.625,
+          1
+        ]
+      ],
+      "long_context_from": 100001
+    },
+    "claude-fable-5": {
+      "groups": [
+        "cc-kiro",
+        "cc-kiro-high-huan",
+        "cursor",
+        "cc-max",
+        "claude-code-max"
+      ],
+      "tiers": [
+        [
+          10,
+          50,
+          1,
+          12.5,
+          20
+        ]
+      ]
+    },
+    "claude-opus-4-6": {
+      "groups": [
+        "cc-kiro",
+        "cc-kiro-high-huan",
+        "cc-kiro-direct",
+        "cc-kiro-external",
+        "cc-kiro-enterprise",
+        "cc-max",
+        "claude-code-max"
+      ],
+      "tiers": [
+        [
+          5,
+          25,
+          0.5,
+          6.25,
+          10
+        ]
+      ]
+    },
+    "claude-opus-4-7": {
+      "groups": [
+        "cc-kiro",
+        "cc-kiro-high-huan",
+        "cc-kiro-direct",
+        "cc-kiro-external",
+        "cc-kiro-enterprise",
+        "cc-max",
+        "claude-code-max"
+      ],
+      "tiers": [
+        [
+          5,
+          25,
+          0.5,
+          6.25,
+          10
+        ]
+      ]
+    },
+    "claude-opus-4-8": {
+      "groups": [
+        "cc-kiro",
+        "cc-kiro-high-huan",
+        "cc-kiro-direct",
+        "cc-kiro-external",
+        "cc-kiro-enterprise",
+        "cc-max",
+        "claude-code-max"
+      ],
+      "tiers": [
+        [
+          5,
+          25,
+          0.5,
+          6.25,
+          10
+        ]
+      ]
+    },
+    "claude-sonnet-4-6": {
+      "groups": [
+        "cc-kiro",
+        "cc-kiro-high-huan",
+        "cc-kiro-direct",
+        "cc-kiro-external",
+        "cc-kiro-enterprise",
+        "cc-max",
+        "claude-code-max"
+      ],
+      "tiers": [
+        [
+          3,
+          15,
+          0.3,
+          3.75,
+          6
+        ]
+      ]
+    },
+    "claude-sonnet-5": {
+      "groups": [
+        "cc-kiro",
+        "cc-kiro-high-huan",
+        "cc-kiro-direct",
+        "cc-kiro-external",
+        "cc-kiro-enterprise",
+        "cc-max",
+        "claude-code-max"
+      ],
+      "tiers": [
+        [
+          2,
+          10,
+          0.2,
+          2.5,
+          4
+        ]
+      ]
+    },
+    "claude-fable-5-1": {
+      "groups": [
+        "cc-kiro",
+        "cc-kiro-high-huan",
+        "cc-kiro-direct",
+        "cc-kiro-external",
+        "cc-kiro-enterprise",
+        "cc-max",
+        "claude-code-max",
+        "cursor"
+      ],
+      "tiers": [
+        [
+          10,
+          50,
+          0.25,
+          12.5,
+          20
+        ]
+      ]
+    },
+    "claude-fable-5-2": {
+      "groups": [
+        "cc-kiro",
+        "cc-kiro-high-huan",
+        "cc-kiro-direct",
+        "cc-kiro-external",
+        "cc-kiro-enterprise",
+        "cc-max",
+        "claude-code-max"
+      ],
+      "tiers": [
+        [
+          8,
+          40,
+          0.2,
+          10,
+          16
+        ]
+      ]
+    },
+    "gpt-5.6-terra": {
+      "groups": [
+        "team",
+        "gpt-economy",
+        "gpt-pro",
+        "plus",
+        "gpt-smart",
+        "official-key"
+      ],
+      "tiers": [
+        [
+          2,
+          12,
+          0.2,
+          2.5
+        ],
+        [
+          4,
+          18,
+          0.4,
+          5
+        ]
+      ],
+      "long_context_from": 272000
+    },
+    "gpt-6-astra": {
+      "groups": [
+        "team",
+        "gpt-economy",
+        "gpt-pro",
+        "plus",
+        "gpt-smart",
+        "official-key",
+        "codex"
+      ],
+      "tiers": [
+        [
+          10,
+          50,
+          1,
+          12.5
+        ],
+        [
+          20,
+          75,
+          2,
+          25
+        ]
+      ],
+      "long_context_from": 272000
+    },
+    "gpt-6.2-sol": {
+      "groups": [
+        "team",
+        "gpt-economy",
+        "gpt-pro",
+        "plus",
+        "gpt-smart",
+        "official-key"
+      ],
+      "tiers": [
+        [
+          2,
+          10,
+          0.1,
+          2.5
+        ],
+        [
+          4,
+          20,
+          0.2,
+          5
+        ]
+      ],
+      "long_context_from": 272000
+    },
+    "gpt-6.1-terra": {
+      "groups": [
+        "official-key"
+      ],
+      "tiers": [
+        [
+          1,
+          5,
+          0.05,
+          1.25
+        ],
+        [
+          2,
+          7.5,
+          0.1,
+          2.5
+        ]
+      ],
+      "long_context_from": 272000
+    },
+    "gpt-6.2-astra": {
+      "groups": [
+        "team",
+        "gpt-economy",
+        "gpt-pro",
+        "plus",
+        "gpt-smart",
+        "official-key"
+      ],
+      "tiers": [
+        [
+          8,
+          40,
+          0.4,
+          10
+        ],
+        [
+          16,
+          60,
+          0.8,
+          20
+        ]
+      ],
+      "long_context_from": 272000
+    },
+    "gpt-6.3-astra": {
+      "groups": [
+        "team",
+        "gpt-economy",
+        "gpt-pro",
+        "plus",
+        "gpt-smart",
+        "codex"
+      ],
+      "tiers": [
+        [
+          8,
+          40,
+          0.4,
+          10
+        ],
+        [
+          16,
+          60,
+          0.8,
+          20
+        ]
+      ],
+      "long_context_from": 272000
+    },
+    "gpt-5.6-sol": {
+      "groups": [
+        "team",
+        "gpt-economy",
+        "gpt-pro",
+        "plus",
+        "gpt-smart",
+        "official-key"
+      ],
+      "tiers": [
+        [
+          5,
+          30,
+          0.5,
+          6.25
+        ],
+        [
+          10,
+          45,
+          1,
+          12.5
+        ]
+      ],
+      "long_context_from": 272000
+    },
+    "gpt-6.1-sol": {
+      "groups": [
+        "team",
+        "gpt-economy",
+        "gpt-pro",
+        "plus",
+        "gpt-smart",
+        "official-key",
+        "codex"
+      ],
+      "tiers": [
+        [
+          2,
+          10,
+          0.1,
+          2.5
+        ],
+        [
+          4,
+          15,
+          0.2,
+          5
+        ]
+      ],
+      "long_context_from": 272000
+    },
+    "gpt-6-sol": {
+      "groups": [
+        "team",
+        "gpt-economy",
+        "gpt-pro",
+        "plus",
+        "gpt-smart",
+        "official-key"
+      ],
+      "tiers": [
+        [
+          2,
+          10,
+          0.2,
+          2.5
+        ],
+        [
+          4,
+          15,
+          0.4,
+          5
+        ]
+      ],
+      "long_context_from": 272000
+    }
+  }
+}

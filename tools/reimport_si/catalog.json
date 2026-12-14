@@ -1,0 +1,2257 @@
+{
+  "auto_groups": [
+    "default",
+    "stable",
+    "official"
+  ],
+  "data": [
+    {
+      "model_name": "claude-opus-4-6",
+      "description": "Claude Opus 4.6 is an Anthropic flagship model for professional tasks, long-context understanding and multi-agent collaboration.",
+      "icon": "Claude.Color",
+      "tags": "Chat",
+      "vendor_id": 10,
+      "quota_type": 0,
+      "model_ratio": 2.5,
+      "model_price": 0,
+      "owner_by": "",
+      "completion_ratio": 5,
+      "cache_ratio": 0.1,
+      "enable_groups": [
+        "default"
+      ],
+      "supported_endpoint_types": [
+        "anthropic",
+        "openai"
+      ],
+      "pricing_version": "5a90f2b86c08bd983a9a2e6d66c255f4eaef9c4bc934386d2b6ae84ef0ff1f1f"
+    },
+    {
+      "model_name": "sd-2-5-480p",
+      "description": "SD 2.5 generates 480p video lasting 4–30 seconds from text, first and last frames or mixed media. Use up to 30 images, 10 videos and 10 audio clips (50 files total). Video and audio references must be 2–30 seconds each. Audio-only input is supported. Reference video is billed at the output rate.",
+      "icon": "Doubao.Color",
+      "tags": "Video",
+      "vendor_id": 1,
+      "quota_type": 1,
+      "model_ratio": 0,
+      "model_price": 0.36,
+      "group_model_price": {
+        "default": 0.36
+      },
+      "group_pricing_rule": {
+        "default": {
+          "reference_video": {
+            "mode": "same_output",
+            "default_seconds": 30,
+            "max_seconds": 30
+          },
+          "billing_mode": "per_second",
+          "base_price": 0.36,
+          "dimensions": {
+            "mode": "per_second",
+            "price": 0.36
+          }
+        }
+      },
+      "owner_by": "",
+      "completion_ratio": 0,
+      "enable_groups": [
+        "default"
+      ],
+      "supported_endpoint_types": [
+        "openai-video",
+        "seedance-ark"
+      ]
+    },
+    {
+      "model_name": "minimax-h3-768p",
+      "description": "MiniMax H3 generates 768p video lasting 5–15 seconds. Depending on the route, it accepts text, images, video and audio references.",
+      "icon": "Minimax.Color",
+      "tags": "Video",
+      "vendor_id": 14,
+      "quota_type": 1,
+      "model_ratio": 0,
+      "model_price": 0.16,
+      "group_model_price": {
+        "default": 0.16
+      },
+      "group_pricing_rule": {
+        "default": {
+          "billing_mode": "per_second",
+          "base_price": 0.16,
+          "dimensions": {
+            "mode": "per_second",
+            "price": 0.16
+          }
+        }
+      },
+      "owner_by": "",
+      "completion_ratio": 0,
+      "enable_groups": [
+        "default"
+      ],
+      "supported_endpoint_types": [
+        "openai-video",
+        "seedance-ark"
+      ]
+    },
+    {
+      "model_name": "gpt-image-2.5-sunburst",
+      "description": "GPT Image 2.5 Sunburst is OpenAI’s model for high-quality images and precise edits that preserve the subject. It supports flexible sizes and high-fidelity image inputs.",
+      "icon": "OpenAI.Color",
+      "tags": "Image",
+      "vendor_id": 3,
+      "quota_type": 1,
+      "model_ratio": 0,
+      "model_price": 0.08,
+      "group_model_price": {
+        "default": 0.08
+      },
+      "group_pricing_rule": {
+        "default": {
+          "billing_mode": "per_call",
+          "ignore_other_ratios": true,
+          "base_price": 0.08,
+          "dimensions": {
+            "mode": "per_call",
+            "price": 0.08
+          }
+        }
+      },
+      "owner_by": "",
+      "completion_ratio": 0,
+      "enable_groups": [
+        "default"
+      ],
+      "supported_endpoint_types": [
+        "image-edit",
+        "image-generation",
+        "openai-response"
+      ]
+    },
+    {
+      "model_name": "sd-2-0-480p",
+      "description": "SD 2.0 generates 480p video lasting 4–15 seconds from text, a first frame, first and last frames, multiple images, video or audio. Reference video is billed at the output rate.",
+      "icon": "Doubao.Color",
+      "tags": "Video",
+      "vendor_id": 1,
+      "quota_type": 1,
+      "model_ratio": 0,
+      "model_price": 0.18,
+      "group_model_price": {
+        "default": 0.18
+      },
+      "group_pricing_rule": {
+        "default": {
+          "reference_video": {
+            "mode": "same_output",
+            "default_seconds": 15,
+            "max_seconds": 15
+          },
+          "billing_mode": "per_second",
+          "base_price": 0.18,
+          "dimensions": {
+            "mode": "per_second",
+            "price": 0.18
+          }
+        }
+      },
+      "owner_by": "",
+      "completion_ratio": 0,
+      "enable_groups": [
+        "default"
+      ],
+      "supported_endpoint_types": [
+        "openai-video",
+        "seedance-ark"
+      ]
+    },
+    {
+      "model_name": "nano-banana-2-lite",
+      "description": "Nano Banana 2 Lite generates and edits 1K and 2K images from text or images. Compatible with OpenAI Images (generations and edits) and Responses.",
+      "icon": "Gemini.Color",
+      "tags": "Image",
+      "vendor_id": 7,
+      "quota_type": 1,
+      "model_ratio": 0,
+      "model_price": 0.05,
+      "group_model_price": {
+        "default": 0.05
+      },
+      "group_pricing_rule": {
+        "default": {
+          "billing_mode": "per_call",
+          "ignore_other_ratios": true,
+          "base_price": 0.05,
+          "dimensions": {
+            "mode": "resolution",
+            "resolution_prices": {
+              "1k": 0.05,
+              "2k": 0.05
+            }
+          }
+        }
+      },
+      "owner_by": "",
+      "completion_ratio": 0,
+      "enable_groups": [
+        "default"
+      ],
+      "supported_endpoint_types": [
+        "image-generation",
+        "openai-response",
+        "image-edit"
+      ]
+    },
+    {
+      "model_name": "gpt-5.6-terra",
+      "description": "GPT-5.6 Terra balances compute and cost, comparable to the original GPT-5 Mini tier. Supported suffixes include -high, -xhigh, -low, -medium, -max and -ultra.",
+      "icon": "OpenAI.Color",
+      "tags": "Chat",
+      "vendor_id": 3,
+      "quota_type": 0,
+      "model_ratio": 1.5,
+      "model_price": 0,
+      "owner_by": "",
+      "completion_ratio": 8,
+      "cache_ratio": 0.1,
+      "enable_groups": [
+        "default",
+        "stable"
+      ],
+      "supported_endpoint_types": [
+        "openai",
+        "openai-response"
+      ]
+    },
+    {
+      "model_name": "gpt-6-sol",
+      "description": "OpenAI’s GPT-6 Sol balances speed, capability and cost for coding, tool use, multi-step agent workflows and everyday professional tasks.",
+      "icon": "OpenAI.Color",
+      "tags": "Chat",
+      "vendor_id": 3,
+      "quota_type": 0,
+      "model_ratio": 3.6,
+      "model_price": 0,
+      "owner_by": "",
+      "completion_ratio": 5,
+      "cache_ratio": 0.1,
+      "create_cache_ratio": 1.25,
+      "enable_groups": [
+        "stable",
+        "default"
+      ],
+      "supported_endpoint_types": [
+        "openai-response",
+        "openai"
+      ]
+    },
+    {
+      "model_name": "muse-video",
+      "description": "Meta Muse generates 16:9, 9:16 or 1:1 videos. Single clips last 5, 8 or 10 seconds and multi-shot sequences can run up to 30 seconds. Provide text, first and last frames, images, video, audio or files. Use up to 10 media files with a maximum of 120 seconds per video reference.",
+      "icon": "Meta.Color",
+      "tags": "Video",
+      "vendor_id": 17,
+      "quota_type": 1,
+      "model_ratio": 0,
+      "model_price": 0.07,
+      "group_model_price": {
+        "default": 0.07
+      },
+      "group_pricing_rule": {
+        "default": {
+          "billing_mode": "per_second",
+          "ignore_other_ratios": true,
+          "base_price": 0.07,
+          "dimensions": {
+            "mode": "per_second",
+            "price": 0.07
+          }
+        }
+      },
+      "owner_by": "",
+      "completion_ratio": 0,
+      "enable_groups": [
+        "default"
+      ],
+      "supported_endpoint_types": [
+        "seedance-ark",
+        "openai-video"
+      ]
+    },
+    {
+      "model_name": "sd-2-0-fast",
+      "description": "SD 2.0 Fast generates 720p video lasting 4–15 seconds from text, a first frame, first and last frames, multiple images, video or audio. Reference video is billed at the output rate.",
+      "icon": "Doubao.Color",
+      "tags": "Video",
+      "vendor_id": 1,
+      "quota_type": 1,
+      "model_ratio": 0,
+      "model_price": 0.24,
+      "group_model_price": {
+        "default": 0.24
+      },
+      "group_pricing_rule": {
+        "default": {
+          "reference_video": {
+            "mode": "same_output",
+            "default_seconds": 15,
+            "max_seconds": 15
+          },
+          "billing_mode": "per_second",
+          "base_price": 0.24,
+          "dimensions": {
+            "mode": "per_second",
+            "price": 0.24
+          }
+        }
+      },
+      "owner_by": "",
+      "completion_ratio": 0,
+      "enable_groups": [
+        "default"
+      ],
+      "supported_endpoint_types": [
+        "openai-video",
+        "seedance-ark"
+      ]
+    },
+    {
+      "model_name": "gpt-image-2-4k",
+      "description": "GPT Image 2 is OpenAI’s model for fast, high-quality image generation and editing. It supports 4K and high-fidelity image inputs.",
+      "icon": "OpenAI.Color",
+      "tags": "Image",
+      "vendor_id": 3,
+      "quota_type": 1,
+      "model_ratio": 0,
+      "model_price": 0.28,
+      "group_model_price": {
+        "default": 0.28
+      },
+      "group_pricing_rule": {
+        "default": {
+          "billing_mode": "per_call",
+          "ignore_other_ratios": true,
+          "base_price": 0.28,
+          "dimensions": {
+            "mode": "per_call",
+            "price": 0.28
+          }
+        }
+      },
+      "owner_by": "",
+      "completion_ratio": 0,
+      "enable_groups": [
+        "default"
+      ],
+      "supported_endpoint_types": [
+        "openai-response",
+        "image-edit",
+        "image-generation"
+      ]
+    },
+    {
+      "model_name": "happyhorse-1.1",
+      "description": "HappyHorse 1.1 creates 720p video lasting 4–15 seconds from text and images. Video and audio references are not supported.",
+      "icon": "HappyHorse.Color",
+      "tags": "Video",
+      "vendor_id": 8,
+      "quota_type": 1,
+      "model_ratio": 0,
+      "model_price": 0.53,
+      "group_model_price": {
+        "default": 0.53
+      },
+      "group_pricing_rule": {
+        "default": {
+          "billing_mode": "per_second",
+          "ignore_other_ratios": true,
+          "base_price": 0.53,
+          "dimensions": {
+            "mode": "per_second",
+            "price": 0.53
+          }
+        }
+      },
+      "owner_by": "",
+      "completion_ratio": 0,
+      "enable_groups": [
+        "default"
+      ],
+      "supported_endpoint_types": [
+        "happyhorse-aliyun",
+        "openai-video",
+        "seedance-ark"
+      ]
+    },
+    {
+      "model_name": "muse-spark",
+      "description": "Meta’s Muse Spark supports chat, coding assistance and streaming through OpenAI Chat Completions and Responses. Billed by token.",
+      "icon": "Meta.Color",
+      "tags": "Chat",
+      "vendor_id": 17,
+      "quota_type": 0,
+      "model_ratio": 0.6,
+      "model_price": 0,
+      "owner_by": "",
+      "completion_ratio": 6,
+      "cache_ratio": 0.1,
+      "enable_groups": [
+        "default"
+      ],
+      "supported_endpoint_types": [
+        "openai",
+        "openai-response"
+      ]
+    },
+    {
+      "model_name": "gpt-5.6-luna",
+      "description": "GPT-5.6 Luna targets low-cost, high-volume workloads, comparable to the original GPT-5 Nano tier. Supported suffixes include -high, -xhigh, -low, -medium, -max and -ultra.",
+      "icon": "OpenAI.Color",
+      "tags": "Chat",
+      "vendor_id": 3,
+      "quota_type": 0,
+      "model_ratio": 0.6,
+      "model_price": 0,
+      "owner_by": "",
+      "completion_ratio": 8,
+      "cache_ratio": 0.1,
+      "enable_groups": [
+        "default"
+      ],
+      "supported_endpoint_types": [
+        "openai",
+        "openai-response"
+      ]
+    },
+    {
+      "model_name": "happyhorse-1.0",
+      "description": "Alibaba’s HappyHorse 1.0 generates 5–15 seconds of 720p or 1080p video. The default and stable groups only support 720p. Use text, a first frame or multiple images. Video editing accepts a video and reference images.",
+      "icon": "HappyHorse.Color",
+      "tags": "Video",
+      "vendor_id": 8,
+      "quota_type": 1,
+      "model_ratio": 0,
+      "model_price": 0.15,
+      "group_model_price": {
+        "default": 0.3,
+        "official": 0.15,
+        "stable": 0.25
+      },
+      "group_pricing_rule": {
+        "default": {
+          "billing_mode": "per_second",
+          "base_price": 0.3,
+          "dimensions": {
+            "mode": "per_second",
+            "price": 0.3
+          }
+        },
+        "official": {
+          "billing_mode": "per_second",
+          "ignore_other_ratios": true,
+          "base_price": 0.15,
+          "dimensions": {
+            "mode": "resolution",
+            "resolution_prices": {
+              "1080p": 0.3,
+              "720p": 0.15
+            }
+          }
+        },
+        "stable": {
+          "billing_mode": "per_second",
+          "base_price": 0.25,
+          "dimensions": {
+            "mode": "per_second",
+            "price": 0.25
+          }
+        }
+      },
+      "owner_by": "",
+      "completion_ratio": 0,
+      "enable_groups": [
+        "default"
+      ],
+      "supported_endpoint_types": [
+        "happyhorse-aliyun",
+        "openai-video"
+      ]
+    },
+    {
+      "model_name": "grok-imagine-video-1.5-preview",
+      "description": "Grok 1.5 generates 5–15 seconds of 720p video from text, a single first frame or up to 7 reference images. First-frame and multi-image modes cannot be combined.",
+      "icon": "XAI.Color",
+      "tags": "Video",
+      "vendor_id": 4,
+      "quota_type": 1,
+      "model_ratio": 0,
+      "model_price": 0.06,
+      "group_model_price": {
+        "default": 0.1
+      },
+      "group_pricing_rule": {
+        "default": {
+          "billing_mode": "per_second",
+          "base_price": 0.1,
+          "dimensions": {
+            "mode": "per_second",
+            "price": 0.1
+          }
+        }
+      },
+      "owner_by": "",
+      "completion_ratio": 0,
+      "enable_groups": [
+        "default"
+      ],
+      "supported_endpoint_types": [
+        "openai-video"
+      ]
+    },
+    {
+      "model_name": "gpt-image-2.5-flare",
+      "description": "GPT Image 2.5 Flare is OpenAI’s lightweight model for fast generation and precise edits that preserve the subject. It supports flexible sizes and high-fidelity image inputs.",
+      "icon": "OpenAI.Color",
+      "tags": "Image",
+      "vendor_id": 3,
+      "quota_type": 1,
+      "model_ratio": 0,
+      "model_price": 0.08,
+      "group_model_price": {
+        "default": 0.08
+      },
+      "group_pricing_rule": {
+        "default": {
+          "billing_mode": "per_call",
+          "ignore_other_ratios": true,
+          "base_price": 0.08,
+          "dimensions": {
+            "mode": "per_call",
+            "price": 0.08
+          }
+        }
+      },
+      "owner_by": "",
+      "completion_ratio": 0,
+      "enable_groups": [
+        "default"
+      ],
+      "supported_endpoint_types": [
+        "image-generation",
+        "openai-response",
+        "image-edit"
+      ]
+    },
+    {
+      "model_name": "vidu-q4-540p",
+      "description": "Vidu Q4 creates 540p video lasting 3–16 seconds. Supply 1–15 reference images and optionally up to 3 MP3 files (3–12 seconds and up to 50 MB each). Video references, text-only input and explicit first or last frames are unsupported.",
+      "icon": "Vidu",
+      "tags": "Video",
+      "vendor_id": 9,
+      "quota_type": 1,
+      "model_ratio": 0,
+      "model_price": 0.24,
+      "group_model_price": {
+        "default": 0.24
+      },
+      "group_pricing_rule": {
+        "default": {
+          "billing_mode": "per_second",
+          "base_price": 0.24,
+          "dimensions": {
+            "mode": "per_second",
+            "price": 0.24
+          }
+        }
+      },
+      "owner_by": "",
+      "completion_ratio": 0,
+      "enable_groups": [
+        "default"
+      ],
+      "supported_endpoint_types": [
+        "vidu-img2video",
+        "vidu-reference2video",
+        "openai-video",
+        "seedance-ark"
+      ]
+    },
+    {
+      "model_name": "omni-flash-1.2",
+      "description": "Omni 1.2 Flash generates 720p video lasting 4–15 seconds, or 4–10 seconds with first and last frames. Use text, a first frame, up to 10 images or one video with up to 5 images. Audio references are unsupported.",
+      "icon": "Gemini.Color",
+      "tags": "Video",
+      "vendor_id": 7,
+      "quota_type": 1,
+      "model_ratio": 0,
+      "model_price": 0.1,
+      "group_model_price": {
+        "default": 0.1
+      },
+      "group_pricing_rule": {
+        "default": {
+          "billing_mode": "per_second",
+          "ignore_other_ratios": true,
+          "base_price": 0.1,
+          "dimensions": {
+            "mode": "per_second",
+            "price": 0.1
+          }
+        }
+      },
+      "owner_by": "",
+      "completion_ratio": 0,
+      "enable_groups": [
+        "default"
+      ],
+      "supported_endpoint_types": [
+        "openai-video",
+        "seedance-ark"
+      ]
+    },
+    {
+      "model_name": "claude-fable-5",
+      "description": "Anthropic’s Claude Fable 5 combines long context, multimodal understanding and complex reasoning for enterprise knowledge work with strict safeguards.",
+      "icon": "Claude.Color",
+      "tags": "Chat",
+      "vendor_id": 10,
+      "quota_type": 0,
+      "model_ratio": 5,
+      "model_price": 0,
+      "owner_by": "",
+      "completion_ratio": 1,
+      "enable_groups": [
+        "default"
+      ],
+      "supported_endpoint_types": [
+        "anthropic",
+        "openai"
+      ]
+    },
+    {
+      "model_name": "claude-opus-4-8",
+      "description": "Anthropic’s Claude Opus 4.8 handles complex work independently over long sessions, including large development projects and agent workflows that demand high quality and autonomy.",
+      "icon": "Claude.Color",
+      "tags": "Chat",
+      "vendor_id": 10,
+      "quota_type": 0,
+      "model_ratio": 2.5,
+      "model_price": 0,
+      "owner_by": "",
+      "completion_ratio": 5,
+      "cache_ratio": 0.1,
+      "enable_groups": [
+        "default"
+      ],
+      "supported_endpoint_types": [
+        "anthropic",
+        "openai"
+      ]
+    },
+    {
+      "model_name": "gpt-image-2.5-sunburst-2k",
+      "description": "GPT Image 2.5 Sunburst is OpenAI’s model for high-quality images and precise edits that preserve the subject. It supports 2K and high-fidelity image inputs.",
+      "icon": "OpenAI.Color",
+      "tags": "Image",
+      "vendor_id": 3,
+      "quota_type": 1,
+      "model_ratio": 0,
+      "model_price": 0.16,
+      "group_model_price": {
+        "default": 0.16
+      },
+      "group_pricing_rule": {
+        "default": {
+          "billing_mode": "per_call",
+          "ignore_other_ratios": true,
+          "base_price": 0.16,
+          "dimensions": {
+            "mode": "per_call",
+            "price": 0.16
+          }
+        }
+      },
+      "owner_by": "",
+      "completion_ratio": 0,
+      "enable_groups": [
+        "default"
+      ],
+      "supported_endpoint_types": [
+        "image-edit",
+        "image-generation",
+        "openai-response"
+      ]
+    },
+    {
+      "model_name": "happyhorse-1.1-1080p",
+      "description": "HappyHorse 1.1 creates 1080p video lasting 4–15 seconds from text and images. Video and audio references are not supported.",
+      "icon": "HappyHorse.Color",
+      "tags": "Video",
+      "vendor_id": 8,
+      "quota_type": 1,
+      "model_ratio": 0,
+      "model_price": 0.68,
+      "group_model_price": {
+        "default": 0.68
+      },
+      "group_pricing_rule": {
+        "default": {
+          "billing_mode": "per_second",
+          "ignore_other_ratios": true,
+          "base_price": 0.68,
+          "dimensions": {
+            "mode": "per_second",
+            "price": 0.68
+          }
+        }
+      },
+      "owner_by": "",
+      "completion_ratio": 0,
+      "enable_groups": [
+        "default"
+      ],
+      "supported_endpoint_types": [
+        "happyhorse-aliyun",
+        "openai-video",
+        "seedance-ark"
+      ]
+    },
+    {
+      "model_name": "claude-sonnet-5",
+      "description": "Claude Sonnet 5 has a single 1M-token context window, up to 128K output tokens and adaptive thinking. It supports the tools and platform features of Sonnet 4.6 except Priority Tier.",
+      "icon": "Claude.Color",
+      "tags": "Chat",
+      "vendor_id": 10,
+      "quota_type": 0,
+      "model_ratio": 1,
+      "model_price": 0,
+      "owner_by": "",
+      "completion_ratio": 1,
+      "enable_groups": [
+        "default"
+      ],
+      "supported_endpoint_types": [
+        "anthropic",
+        "openai"
+      ]
+    },
+    {
+      "model_name": "gpt-image-2-2k",
+      "description": "GPT Image 2 is OpenAI’s model for fast, high-quality image generation and editing. It supports 2K and high-fidelity image inputs.",
+      "icon": "OpenAI.Color",
+      "tags": "Image",
+      "vendor_id": 3,
+      "quota_type": 1,
+      "model_ratio": 0,
+      "model_price": 0.12,
+      "group_model_price": {
+        "default": 0.12
+      },
+      "group_pricing_rule": {
+        "default": {
+          "billing_mode": "per_call",
+          "ignore_other_ratios": true,
+          "base_price": 0.12,
+          "dimensions": {
+            "mode": "per_call",
+            "price": 0.12
+          }
+        }
+      },
+      "owner_by": "",
+      "completion_ratio": 0,
+      "enable_groups": [
+        "default"
+      ],
+      "supported_endpoint_types": [
+        "image-edit",
+        "image-generation",
+        "openai-response"
+      ]
+    },
+    {
+      "model_name": "sd-2-5-4k",
+      "description": "SD 2.5 generates 4K video lasting 4–30 seconds from text, first and last frames or mixed media. Use up to 30 images, 10 videos and 10 audio clips (50 files total). Video and audio references must be 2–30 seconds each. Audio-only input is supported. Reference video is billed at the output rate.",
+      "icon": "Doubao.Color",
+      "tags": "Video",
+      "vendor_id": 1,
+      "quota_type": 1,
+      "model_ratio": 0,
+      "model_price": 3.3,
+      "group_model_price": {
+        "default": 3.3
+      },
+      "group_pricing_rule": {
+        "default": {
+          "reference_video": {
+            "mode": "same_output",
+            "default_seconds": 30,
+            "max_seconds": 30
+          },
+          "billing_mode": "per_second",
+          "ignore_other_ratios": true,
+          "base_price": 3.3,
+          "dimensions": {
+            "mode": "per_second",
+            "price": 3.3
+          }
+        }
+      },
+      "owner_by": "",
+      "completion_ratio": 0,
+      "enable_groups": [
+        "default"
+      ],
+      "supported_endpoint_types": [
+        "seedance-ark",
+        "openai-video"
+      ]
+    },
+    {
+      "model_name": "sd-2-0-1080p",
+      "description": "SD 2.0 generates 1080p video lasting 4–15 seconds from text, a first frame, first and last frames, multiple images, video or audio. Reference video is billed at the output rate.",
+      "icon": "Doubao.Color",
+      "tags": "Video",
+      "vendor_id": 1,
+      "quota_type": 1,
+      "model_ratio": 0,
+      "model_price": 0.95,
+      "group_model_price": {
+        "default": 0.95
+      },
+      "group_pricing_rule": {
+        "default": {
+          "reference_video": {
+            "mode": "same_output",
+            "default_seconds": 15,
+            "max_seconds": 15
+          },
+          "billing_mode": "per_second",
+          "base_price": 0.95,
+          "dimensions": {
+            "mode": "per_second",
+            "price": 0.95
+          }
+        }
+      },
+      "owner_by": "",
+      "completion_ratio": 0,
+      "enable_groups": [
+        "default"
+      ],
+      "supported_endpoint_types": [
+        "openai-video",
+        "seedance-ark"
+      ]
+    },
+    {
+      "model_name": "sd-2-0-4k",
+      "description": "SD 2.0 generates 4K video lasting 4–15 seconds from text, a first frame, first and last frames, multiple images, video or audio. Reference video is billed at the output rate.",
+      "icon": "Doubao.Color",
+      "tags": "Video",
+      "vendor_id": 1,
+      "quota_type": 1,
+      "model_ratio": 0,
+      "model_price": 2.48,
+      "group_model_price": {
+        "default": 2.48
+      },
+      "group_pricing_rule": {
+        "default": {
+          "reference_video": {
+            "mode": "same_output",
+            "default_seconds": 15,
+            "max_seconds": 15
+          },
+          "billing_mode": "per_second",
+          "base_price": 2.48,
+          "dimensions": {
+            "mode": "per_second",
+            "price": 2.48
+          }
+        }
+      },
+      "owner_by": "",
+      "completion_ratio": 0,
+      "enable_groups": [
+        "default"
+      ],
+      "supported_endpoint_types": [
+        "openai-video",
+        "seedance-ark"
+      ]
+    },
+    {
+      "model_name": "sd-2-0-mini-480p",
+      "description": "SD 2.0 Mini generates 480p video lasting 4–15 seconds from text, a first frame, first and last frames, multiple images, video or audio. Reference video is billed at the output rate.",
+      "icon": "Doubao.Color",
+      "tags": "Video",
+      "vendor_id": 1,
+      "quota_type": 1,
+      "model_ratio": 0,
+      "model_price": 0.12,
+      "group_model_price": {
+        "default": 0.12
+      },
+      "group_pricing_rule": {
+        "default": {
+          "reference_video": {
+            "mode": "same_output",
+            "default_seconds": 15,
+            "max_seconds": 15
+          },
+          "billing_mode": "per_second",
+          "base_price": 0.12,
+          "dimensions": {
+            "mode": "per_second",
+            "price": 0.12
+          }
+        }
+      },
+      "owner_by": "",
+      "completion_ratio": 0,
+      "enable_groups": [
+        "default"
+      ],
+      "supported_endpoint_types": [
+        "openai-video",
+        "seedance-ark"
+      ]
+    },
+    {
+      "model_name": "gpt-6-astra",
+      "description": "OpenAI’s flagship GPT-6 Astra handles complex reasoning, coding, computer use, research and multi-step agent tasks. Some complex tasks require fewer output tokens.",
+      "icon": "OpenAI.Color",
+      "tags": "Chat",
+      "vendor_id": 3,
+      "quota_type": 0,
+      "model_ratio": 18,
+      "model_price": 0,
+      "owner_by": "",
+      "completion_ratio": 5,
+      "cache_ratio": 0.1,
+      "create_cache_ratio": 1.25,
+      "enable_groups": [
+        "default",
+        "official"
+      ],
+      "supported_endpoint_types": [
+        "openai",
+        "openai-response"
+      ]
+    },
+    {
+      "model_name": "nano-banana-2.1",
+      "description": "Nano Banana 2.1 generates and edits 1K and 2K images from text or images. Compatible with OpenAI Images (generations and edits) and Responses.",
+      "icon": "Gemini.Color",
+      "tags": "Image",
+      "vendor_id": 7,
+      "quota_type": 1,
+      "model_ratio": 0,
+      "model_price": 0.06,
+      "group_model_price": {
+        "default": 0.06
+      },
+      "group_pricing_rule": {
+        "default": {
+          "billing_mode": "per_call",
+          "ignore_other_ratios": true,
+          "base_price": 0.06,
+          "dimensions": {
+            "mode": "resolution",
+            "resolution_prices": {
+              "1k": 0.06,
+              "2k": 0.06
+            }
+          }
+        }
+      },
+      "owner_by": "",
+      "completion_ratio": 0,
+      "enable_groups": [
+        "default"
+      ],
+      "supported_endpoint_types": [
+        "image-edit",
+        "image-generation",
+        "openai-response"
+      ]
+    },
+    {
+      "model_name": "gpt-5.6-sol",
+      "description": "GPT-5.6 Sol is the flagship base model in the GPT-5.6 family, corresponding to the original GPT-5 baseline. The gpt-5.6 alias routes to Sol. Supported suffixes include -high, -xhigh, -low, -medium, -max and -ultra.",
+      "icon": "OpenAI.Color",
+      "tags": "Chat",
+      "vendor_id": 3,
+      "quota_type": 0,
+      "model_ratio": 3,
+      "model_price": 0,
+      "owner_by": "",
+      "completion_ratio": 8,
+      "cache_ratio": 0.1,
+      "enable_groups": [
+        "default"
+      ],
+      "supported_endpoint_types": [
+        "openai",
+        "openai-response"
+      ]
+    },
+    {
+      "model_name": "gemini-3-flash-preview",
+      "vendor_id": 7,
+      "quota_type": 0,
+      "model_ratio": 0.5,
+      "model_price": 0,
+      "owner_by": "",
+      "completion_ratio": 6,
+      "cache_ratio": 0.1,
+      "enable_groups": [
+        "default"
+      ],
+      "supported_endpoint_types": [
+        "openai"
+      ]
+    },
+    {
+      "model_name": "gpt-image-2.5-flare-2k",
+      "description": "GPT Image 2.5 Flare is OpenAI’s lightweight model for fast generation and precise edits that preserve the subject. It supports 2K and high-fidelity image inputs.",
+      "icon": "OpenAI.Color",
+      "tags": "Image",
+      "vendor_id": 3,
+      "quota_type": 1,
+      "model_ratio": 0,
+      "model_price": 0.16,
+      "group_model_price": {
+        "default": 0.16
+      },
+      "group_pricing_rule": {
+        "default": {
+          "billing_mode": "per_call",
+          "ignore_other_ratios": true,
+          "base_price": 0.16,
+          "dimensions": {
+            "mode": "per_call",
+            "price": 0.16
+          }
+        }
+      },
+      "owner_by": "",
+      "completion_ratio": 0,
+      "enable_groups": [
+        "default"
+      ],
+      "supported_endpoint_types": [
+        "image-edit",
+        "image-generation",
+        "openai-response"
+      ]
+    },
+    {
+      "model_name": "kling-4.0-1080p",
+      "description": "Kling 4.0 generates 1080p video lasting 4–30 seconds with synchronized audio. Provide text, first and last frames, up to 10 images and 5 videos. Omni mode accepts audio references on supported routes. Reference video is billed at the output rate.",
+      "icon": "Kling.Color",
+      "tags": "Video",
+      "vendor_id": 12,
+      "quota_type": 1,
+      "model_ratio": 0,
+      "model_price": 0.55,
+      "group_model_price": {
+        "default": 0.55
+      },
+      "group_pricing_rule": {
+        "default": {
+          "reference_video": {
+            "mode": "same_output",
+            "default_seconds": 30,
+            "max_seconds": 30
+          },
+          "billing_mode": "per_second",
+          "base_price": 0.55,
+          "dimensions": {
+            "mode": "per_second",
+            "price": 0.55
+          }
+        }
+      },
+      "owner_by": "",
+      "completion_ratio": 0,
+      "enable_groups": [
+        "default"
+      ],
+      "supported_endpoint_types": [
+        "seedance-ark",
+        "kling-image-to-video",
+        "kling-omni-video",
+        "kling-text-to-video",
+        "openai-video"
+      ]
+    },
+    {
+      "model_name": "vidu-q4",
+      "description": "Vidu Q4 creates 720p video lasting 3–16 seconds. Supply 1–15 reference images and optionally up to 3 MP3 files (3–12 seconds and up to 50 MB each). Video references, text-only input and explicit first or last frames are unsupported.",
+      "icon": "Vidu",
+      "tags": "Video",
+      "vendor_id": 9,
+      "quota_type": 1,
+      "model_ratio": 0,
+      "model_price": 0.48,
+      "group_model_price": {
+        "default": 0.48
+      },
+      "group_pricing_rule": {
+        "default": {
+          "billing_mode": "per_second",
+          "base_price": 0.48,
+          "dimensions": {
+            "mode": "per_second",
+            "price": 0.48
+          }
+        }
+      },
+      "owner_by": "",
+      "completion_ratio": 0,
+      "enable_groups": [
+        "default"
+      ],
+      "supported_endpoint_types": [
+        "openai-video",
+        "seedance-ark",
+        "vidu-img2video",
+        "vidu-reference2video"
+      ]
+    },
+    {
+      "model_name": "happywan-480p",
+      "description": "HappyWan creates 480p video lasting 4–45 seconds via OpenAI, Ark and DashScope. Provide text, first and last frames, up to 50 images, 10 videos and 10 audio clips (70 files total). Reference video is billed at the output rate.",
+      "icon": "Qwen.Color",
+      "tags": "Video",
+      "vendor_id": 8,
+      "quota_type": 1,
+      "model_ratio": 0,
+      "model_price": 0.18,
+      "group_model_price": {
+        "default": 0.18
+      },
+      "group_pricing_rule": {
+        "default": {
+          "reference_video": {
+            "mode": "same_output",
+            "default_seconds": 45,
+            "max_seconds": 45
+          },
+          "billing_mode": "per_second",
+          "ignore_other_ratios": true,
+          "base_price": 0.18,
+          "dimensions": {
+            "mode": "per_second",
+            "price": 0.18
+          }
+        }
+      },
+      "owner_by": "",
+      "completion_ratio": 0,
+      "enable_groups": [
+        "default"
+      ],
+      "supported_endpoint_types": [
+        "openai-video",
+        "seedance-ark",
+        "happyhorse-aliyun"
+      ]
+    },
+    {
+      "model_name": "nano-banana-3",
+      "description": "Nano Banana 3 generates and edits 1K and 2K images from text or images. Choose from multiple aspect ratios and low, medium or high thinking levels. Compatible with OpenAI Images (generations and edits) and Responses.",
+      "icon": "Gemini.Color",
+      "tags": "Image",
+      "vendor_id": 7,
+      "quota_type": 1,
+      "model_ratio": 0,
+      "model_price": 0.08,
+      "group_model_price": {
+        "default": 0.08
+      },
+      "group_pricing_rule": {
+        "default": {
+          "billing_mode": "per_call",
+          "ignore_other_ratios": true,
+          "base_price": 0.08,
+          "dimensions": {
+            "mode": "resolution",
+            "resolution_prices": {
+              "1k": 0.08,
+              "2k": 0.08
+            }
+          }
+        }
+      },
+      "owner_by": "",
+      "completion_ratio": 0,
+      "enable_groups": [
+        "default"
+      ],
+      "supported_endpoint_types": [
+        "image-generation",
+        "openai-response",
+        "image-edit"
+      ]
+    },
+    {
+      "model_name": "gpt-6.1-sol",
+      "vendor_id": 3,
+      "quota_type": 0,
+      "model_ratio": 4,
+      "model_price": 0,
+      "owner_by": "",
+      "completion_ratio": 5,
+      "cache_ratio": 0.1,
+      "create_cache_ratio": 1.25,
+      "enable_groups": [
+        "default"
+      ],
+      "supported_endpoint_types": [
+        "openai"
+      ]
+    },
+    {
+      "model_name": "minimax-h3",
+      "description": "MiniMax H3 generates 1440p/2K video lasting 5–15 seconds. Depending on the route, it accepts text, images, video and audio references.",
+      "icon": "Minimax.Color",
+      "tags": "Video",
+      "vendor_id": 14,
+      "quota_type": 1,
+      "model_ratio": 0,
+      "model_price": 0.3,
+      "group_model_price": {
+        "default": 0.25
+      },
+      "group_pricing_rule": {
+        "default": {
+          "billing_mode": "per_second",
+          "base_price": 0.25,
+          "dimensions": {
+            "mode": "per_second",
+            "price": 0.25
+          }
+        }
+      },
+      "owner_by": "",
+      "completion_ratio": 0,
+      "enable_groups": [
+        "default"
+      ],
+      "supported_endpoint_types": [
+        "openai-video",
+        "seedance-ark"
+      ]
+    },
+    {
+      "model_name": "hailuo-2.3",
+      "description": "MiniMax Hailuo 2.3 creates 6- or 10-second videos from one required first-frame image and an optional text prompt.",
+      "icon": "Minimax.Color",
+      "tags": "Video",
+      "vendor_id": 14,
+      "quota_type": 1,
+      "model_ratio": 0,
+      "model_price": 0.04,
+      "group_model_price": {
+        "default": 0.04
+      },
+      "group_pricing_rule": {
+        "default": {
+          "billing_mode": "per_second",
+          "base_price": 0.04,
+          "dimensions": {
+            "mode": "per_second",
+            "price": 0.04
+          }
+        }
+      },
+      "owner_by": "",
+      "completion_ratio": 0,
+      "enable_groups": [
+        "default"
+      ],
+      "supported_endpoint_types": [
+        "openai-video",
+        "seedance-ark"
+      ]
+    },
+    {
+      "model_name": "kling-4.0",
+      "description": "Kling 4.0 generates 720p video lasting 4–30 seconds with synchronized audio. Provide text, first and last frames, up to 10 images and 5 videos. Omni mode accepts audio references on supported routes. Reference video is billed at the output rate.",
+      "icon": "Kling.Color",
+      "tags": "Video",
+      "vendor_id": 12,
+      "quota_type": 1,
+      "model_ratio": 0,
+      "model_price": 0.29,
+      "group_model_price": {
+        "default": 0.29
+      },
+      "group_pricing_rule": {
+        "default": {
+          "reference_video": {
+            "mode": "same_output",
+            "default_seconds": 30,
+            "max_seconds": 30
+          },
+          "billing_mode": "per_second",
+          "base_price": 0.29,
+          "dimensions": {
+            "mode": "per_second",
+            "price": 0.29
+          }
+        }
+      },
+      "owner_by": "",
+      "completion_ratio": 0,
+      "enable_groups": [
+        "default"
+      ],
+      "supported_endpoint_types": [
+        "kling-image-to-video",
+        "kling-omni-video",
+        "kling-text-to-video",
+        "openai-video",
+        "seedance-ark"
+      ]
+    },
+    {
+      "model_name": "suno_music",
+      "description": "Suno turns ideas into complete songs, beats and lyrics. No music production experience is required.",
+      "icon": "Suno.Color",
+      "tags": "Music",
+      "vendor_id": 11,
+      "quota_type": 1,
+      "model_ratio": 0,
+      "model_price": 0.36,
+      "owner_by": "",
+      "completion_ratio": 0,
+      "enable_groups": [
+        "default"
+      ],
+      "supported_endpoint_types": [
+        "suno-submit-music"
+      ]
+    },
+    {
+      "model_name": "sd-2-0-fast-480p",
+      "description": "SD 2.0 Fast generates 480p video lasting 4–15 seconds from text, a first frame, first and last frames, multiple images, video or audio. Reference video is billed at the output rate.",
+      "icon": "Doubao.Color",
+      "tags": "Video",
+      "vendor_id": 1,
+      "quota_type": 1,
+      "model_ratio": 0,
+      "model_price": 0.12,
+      "group_model_price": {
+        "default": 0.12
+      },
+      "group_pricing_rule": {
+        "default": {
+          "reference_video": {
+            "mode": "same_output",
+            "default_seconds": 15,
+            "max_seconds": 15
+          },
+          "billing_mode": "per_second",
+          "base_price": 0.12,
+          "dimensions": {
+            "mode": "per_second",
+            "price": 0.12
+          }
+        }
+      },
+      "owner_by": "",
+      "completion_ratio": 0,
+      "enable_groups": [
+        "default"
+      ],
+      "supported_endpoint_types": [
+        "openai-video",
+        "seedance-ark"
+      ]
+    },
+    {
+      "model_name": "happywan",
+      "description": "HappyWan creates 720p video lasting 4–45 seconds via OpenAI, Ark and DashScope. Provide text, first and last frames, up to 50 images, 10 videos and 10 audio clips (70 files total). Reference video is billed at the output rate.",
+      "icon": "Qwen.Color",
+      "tags": "Video",
+      "vendor_id": 8,
+      "quota_type": 1,
+      "model_ratio": 0,
+      "model_price": 0.33,
+      "group_model_price": {
+        "default": 0.33
+      },
+      "group_pricing_rule": {
+        "default": {
+          "reference_video": {
+            "mode": "same_output",
+            "default_seconds": 45,
+            "max_seconds": 45
+          },
+          "billing_mode": "per_second",
+          "ignore_other_ratios": true,
+          "base_price": 0.33,
+          "dimensions": {
+            "mode": "per_second",
+            "price": 0.33
+          }
+        }
+      },
+      "owner_by": "",
+      "completion_ratio": 0,
+      "enable_groups": [
+        "default"
+      ],
+      "supported_endpoint_types": [
+        "openai-video",
+        "seedance-ark",
+        "happyhorse-aliyun"
+      ]
+    },
+    {
+      "model_name": "gpt-6-luna",
+      "description": "OpenAI’s GPT-6 Luna is optimized for fast, cost-efficient responses on focused tasks, concurrent workloads, batch content processing and routine agent workflows.",
+      "icon": "OpenAI.Color",
+      "tags": "Chat",
+      "vendor_id": 3,
+      "quota_type": 0,
+      "model_ratio": 0.18,
+      "model_price": 0,
+      "owner_by": "",
+      "completion_ratio": 5,
+      "cache_ratio": 0.1,
+      "create_cache_ratio": 1.25,
+      "enable_groups": [
+        "default",
+        "stable"
+      ],
+      "supported_endpoint_types": [
+        "openai",
+        "openai-response"
+      ]
+    },
+    {
+      "model_name": "wan-3.0-480p",
+      "description": "Alibaba’s Wan 3.0 generates 480p video lasting 2–30 seconds from text and up to 10 images, 5 videos and 5 audio clips.",
+      "icon": "AlibabaCloud.Color",
+      "tags": "Video",
+      "vendor_id": 8,
+      "quota_type": 1,
+      "model_ratio": 0,
+      "model_price": 0.25,
+      "group_model_price": {
+        "default": 0.25
+      },
+      "group_pricing_rule": {
+        "default": {
+          "billing_mode": "per_second",
+          "base_price": 0.25,
+          "dimensions": {
+            "mode": "per_second",
+            "price": 0.25
+          }
+        }
+      },
+      "owner_by": "",
+      "completion_ratio": 0,
+      "enable_groups": [
+        "default"
+      ],
+      "supported_endpoint_types": [
+        "happyhorse-aliyun",
+        "openai-video",
+        "seedance-ark"
+      ]
+    },
+    {
+      "model_name": "sd-2-5-1080p",
+      "description": "SD 2.5 generates 1080p video lasting 4–30 seconds from text, first and last frames or mixed media. Use up to 30 images, 10 videos and 10 audio clips (50 files total). Video and audio references must be 2–30 seconds each. Audio-only input is supported. Reference video is billed at the output rate.",
+      "icon": "Doubao.Color",
+      "tags": "Video",
+      "vendor_id": 1,
+      "quota_type": 1,
+      "model_ratio": 0,
+      "model_price": 1.89,
+      "group_model_price": {
+        "default": 1.89
+      },
+      "group_pricing_rule": {
+        "default": {
+          "reference_video": {
+            "mode": "same_output",
+            "default_seconds": 30,
+            "max_seconds": 30
+          },
+          "billing_mode": "per_second",
+          "base_price": 1.89,
+          "dimensions": {
+            "mode": "per_second",
+            "price": 1.89
+          }
+        }
+      },
+      "owner_by": "",
+      "completion_ratio": 0,
+      "enable_groups": [
+        "default"
+      ],
+      "supported_endpoint_types": [
+        "openai-video",
+        "seedance-ark"
+      ]
+    },
+    {
+      "model_name": "sd-music-1.0-preview",
+      "description": "SD Music 1.0 Preview creates a 30–360 second track from a plain-text prompt of 1–4,000 characters.",
+      "icon": "Jimeng.Color",
+      "tags": "Music",
+      "vendor_id": 11,
+      "quota_type": 1,
+      "model_ratio": 0,
+      "model_price": 0.225,
+      "group_model_price": {
+        "default": 0.225
+      },
+      "group_pricing_rule": {
+        "default": {
+          "billing_mode": "per_call",
+          "ignore_other_ratios": true,
+          "base_price": 0.225,
+          "dimensions": {
+            "mode": "per_call",
+            "price": 0.225
+          }
+        }
+      },
+      "owner_by": "",
+      "completion_ratio": 0,
+      "enable_groups": [
+        "default"
+      ],
+      "supported_endpoint_types": [
+        "suno-music"
+      ]
+    },
+    {
+      "model_name": "wan-3.0-prime-1080p",
+      "description": "Wan 3.0 Prime generates 1080p video lasting 4–15 seconds from text, images, video and audio.",
+      "icon": "AlibabaCloud.Color",
+      "tags": "Video",
+      "vendor_id": 8,
+      "quota_type": 1,
+      "model_ratio": 0,
+      "model_price": 2.48,
+      "group_model_price": {
+        "default": 2.48
+      },
+      "group_pricing_rule": {
+        "default": {
+          "billing_mode": "per_second",
+          "ignore_other_ratios": true,
+          "base_price": 2.48,
+          "dimensions": {
+            "mode": "per_second",
+            "price": 2.48
+          }
+        }
+      },
+      "owner_by": "",
+      "completion_ratio": 0,
+      "enable_groups": [
+        "default"
+      ],
+      "supported_endpoint_types": [
+        "happyhorse-aliyun",
+        "openai-video",
+        "seedance-ark"
+      ]
+    },
+    {
+      "model_name": "seedream-5.0-pro",
+      "description": "Seedream 5.0 Pro generates 1.5K and 2K images from text and reference images.",
+      "icon": "Jimeng.Color",
+      "tags": "Image",
+      "vendor_id": 1,
+      "quota_type": 1,
+      "model_ratio": 0,
+      "model_price": 0.15,
+      "group_model_price": {
+        "default": 0.15
+      },
+      "group_pricing_rule": {
+        "default": {
+          "billing_mode": "per_call",
+          "ignore_other_ratios": true,
+          "base_price": 0.15
+        }
+      },
+      "owner_by": "",
+      "completion_ratio": 0,
+      "enable_groups": [
+        "default"
+      ],
+      "supported_endpoint_types": [
+        "image-generation"
+      ]
+    },
+    {
+      "model_name": "happywan-1080p",
+      "description": "HappyWan creates 1080p video lasting 4–45 seconds via OpenAI, Ark and DashScope. Provide text, first and last frames, up to 50 images, 10 videos and 10 audio clips (70 files total). Reference video is billed at the output rate.",
+      "icon": "Qwen.Color",
+      "tags": "Video",
+      "vendor_id": 8,
+      "quota_type": 1,
+      "model_ratio": 0,
+      "model_price": 0.66,
+      "group_model_price": {
+        "default": 0.66
+      },
+      "group_pricing_rule": {
+        "default": {
+          "reference_video": {
+            "mode": "same_output",
+            "default_seconds": 45,
+            "max_seconds": 45
+          },
+          "billing_mode": "per_second",
+          "ignore_other_ratios": true,
+          "base_price": 0.66,
+          "dimensions": {
+            "mode": "per_second",
+            "price": 0.66
+          }
+        }
+      },
+      "owner_by": "",
+      "completion_ratio": 0,
+      "enable_groups": [
+        "default"
+      ],
+      "supported_endpoint_types": [
+        "openai-video",
+        "seedance-ark",
+        "happyhorse-aliyun"
+      ]
+    },
+    {
+      "model_name": "claude-sonnet-4-6",
+      "description": "Claude Sonnet 4.6 brings advanced reasoning to coding, agents and enterprise workflows at scale.",
+      "icon": "Claude.Color",
+      "tags": "Chat",
+      "vendor_id": 10,
+      "quota_type": 0,
+      "model_ratio": 1.5,
+      "model_price": 0,
+      "owner_by": "",
+      "completion_ratio": 5,
+      "cache_ratio": 0.1,
+      "enable_groups": [
+        "stable",
+        "default"
+      ],
+      "supported_endpoint_types": [
+        "anthropic",
+        "openai"
+      ]
+    },
+    {
+      "model_name": "wan-3.0",
+      "description": "Alibaba’s Wan 3.0 generates 720p video lasting 2–30 seconds from text and up to 10 images, 5 videos and 5 audio clips.",
+      "icon": "AlibabaCloud.Color",
+      "tags": "Video",
+      "vendor_id": 8,
+      "quota_type": 1,
+      "model_ratio": 0,
+      "model_price": 0.42,
+      "group_model_price": {
+        "default": 0.42
+      },
+      "group_pricing_rule": {
+        "default": {
+          "billing_mode": "per_second",
+          "base_price": 0.42,
+          "dimensions": {
+            "mode": "per_second",
+            "price": 0.42
+          }
+        }
+      },
+      "owner_by": "",
+      "completion_ratio": 0,
+      "enable_groups": [
+        "default"
+      ],
+      "supported_endpoint_types": [
+        "happyhorse-aliyun",
+        "openai-video",
+        "seedance-ark"
+      ]
+    },
+    {
+      "model_name": "sd-2-5-flash",
+      "description": "SD 2.5 Flash generates 720p video lasting 4–30 seconds from text, first and last frames or mixed media. Use up to 30 images, 10 videos and 10 audio clips (50 files total). Video and audio references must be 2–30 seconds each. Audio-only input is supported. Reference video is billed at the output rate.",
+      "icon": "Doubao.Color",
+      "tags": "Video",
+      "vendor_id": 1,
+      "quota_type": 1,
+      "model_ratio": 0,
+      "model_price": 0.48,
+      "group_model_price": {
+        "default": 0.48
+      },
+      "group_pricing_rule": {
+        "default": {
+          "reference_video": {
+            "mode": "same_output",
+            "default_seconds": 30,
+            "max_seconds": 30
+          },
+          "billing_mode": "per_second",
+          "ignore_other_ratios": true,
+          "base_price": 0.48,
+          "dimensions": {
+            "mode": "per_second",
+            "price": 0.48
+          }
+        }
+      },
+      "owner_by": "",
+      "completion_ratio": 0,
+      "enable_groups": [
+        "default"
+      ],
+      "supported_endpoint_types": [
+        "openai-video",
+        "seedance-ark"
+      ]
+    },
+    {
+      "model_name": "wan-3.0-prime",
+      "description": "Wan 3.0 Prime generates 720p video lasting 4–15 seconds from text, images, video and audio.",
+      "icon": "AlibabaCloud.Color",
+      "tags": "Video",
+      "vendor_id": 8,
+      "quota_type": 1,
+      "model_ratio": 0,
+      "model_price": 1.24,
+      "group_model_price": {
+        "default": 1.24
+      },
+      "group_pricing_rule": {
+        "default": {
+          "billing_mode": "per_second",
+          "ignore_other_ratios": true,
+          "base_price": 1.24,
+          "dimensions": {
+            "mode": "per_second",
+            "price": 1.24
+          }
+        }
+      },
+      "owner_by": "",
+      "completion_ratio": 0,
+      "enable_groups": [
+        "default"
+      ],
+      "supported_endpoint_types": [
+        "happyhorse-aliyun",
+        "openai-video",
+        "seedance-ark"
+      ]
+    },
+    {
+      "model_name": "sd-2-0",
+      "description": "SD 2.0 generates 720p video lasting 4–15 seconds from text, a first frame, first and last frames, multiple images, video or audio. Reference video is billed at the output rate.",
+      "icon": "Doubao.Color",
+      "tags": "Video",
+      "vendor_id": 1,
+      "quota_type": 1,
+      "model_ratio": 0,
+      "model_price": 0.4,
+      "group_model_price": {
+        "default": 0.4
+      },
+      "group_pricing_rule": {
+        "default": {
+          "reference_video": {
+            "mode": "same_output",
+            "default_seconds": 15,
+            "max_seconds": 15
+          },
+          "billing_mode": "per_second",
+          "base_price": 0.4,
+          "dimensions": {
+            "mode": "per_second",
+            "price": 0.4
+          }
+        }
+      },
+      "owner_by": "",
+      "completion_ratio": 0,
+      "enable_groups": [
+        "default"
+      ],
+      "supported_endpoint_types": [
+        "openai-video",
+        "seedance-ark"
+      ]
+    },
+    {
+      "model_name": "sd-2-5",
+      "description": "SD 2.5 generates 720p video lasting 4–30 seconds from text, first and last frames or mixed media. Use up to 30 images, 10 videos and 10 audio clips (50 files total). Video and audio references must be 2–30 seconds each. Audio-only input is supported. Reference video is billed at the output rate.",
+      "icon": "Doubao.Color",
+      "tags": "Video",
+      "vendor_id": 1,
+      "quota_type": 1,
+      "model_ratio": 0,
+      "model_price": 0.71,
+      "group_model_price": {
+        "default": 0.71
+      },
+      "group_pricing_rule": {
+        "default": {
+          "reference_video": {
+            "mode": "same_output",
+            "default_seconds": 30,
+            "max_seconds": 30
+          },
+          "billing_mode": "per_second",
+          "base_price": 0.71,
+          "dimensions": {
+            "mode": "per_second",
+            "price": 0.71
+          }
+        }
+      },
+      "owner_by": "",
+      "completion_ratio": 0,
+      "enable_groups": [
+        "default"
+      ],
+      "supported_endpoint_types": [
+        "openai-video",
+        "seedance-ark"
+      ]
+    },
+    {
+      "model_name": "muse-image",
+      "description": "Muse Image is Meta’s model for fast, high-quality image generation and editing. It supports flexible sizes and high-fidelity image inputs.",
+      "icon": "Meta.Color",
+      "tags": "Image",
+      "vendor_id": 17,
+      "quota_type": 1,
+      "model_ratio": 0,
+      "model_price": 0.04,
+      "group_model_price": {
+        "default": 0.04
+      },
+      "group_pricing_rule": {
+        "default": {
+          "billing_mode": "per_call",
+          "ignore_other_ratios": true,
+          "base_price": 0.04,
+          "dimensions": {
+            "mode": "per_call",
+            "price": 0.04
+          }
+        }
+      },
+      "owner_by": "",
+      "completion_ratio": 0,
+      "enable_groups": [
+        "default"
+      ],
+      "supported_endpoint_types": [
+        "image-edit",
+        "image-generation",
+        "openai-response"
+      ]
+    },
+    {
+      "model_name": "gpt-image-2",
+      "description": "GPT Image 2 is OpenAI’s model for fast, high-quality image generation and editing. It supports flexible sizes and high-fidelity image inputs.",
+      "icon": "OpenAI.Color",
+      "tags": "Image",
+      "vendor_id": 3,
+      "quota_type": 1,
+      "model_ratio": 0,
+      "model_price": 0.06,
+      "group_model_price": {
+        "default": 0.06
+      },
+      "group_pricing_rule": {
+        "default": {
+          "billing_mode": "per_call",
+          "ignore_other_ratios": true,
+          "base_price": 0.06,
+          "dimensions": {
+            "mode": "per_call",
+            "price": 0.06
+          }
+        }
+      },
+      "owner_by": "",
+      "completion_ratio": 0,
+      "enable_groups": [
+        "stable",
+        "default"
+      ],
+      "supported_endpoint_types": [
+        "image-edit",
+        "image-generation",
+        "openai-response"
+      ]
+    },
+    {
+      "model_name": "claude-opus-4-7",
+      "description": "Claude Opus 4.7 supports a 1M-token context, up to 128K output tokens, adaptive thinking and the tools and platform features of Opus 4.6.",
+      "icon": "Claude.Color",
+      "tags": "Chat",
+      "vendor_id": 10,
+      "quota_type": 0,
+      "model_ratio": 2.5,
+      "model_price": 0,
+      "owner_by": "",
+      "completion_ratio": 5,
+      "cache_ratio": 0.1,
+      "enable_groups": [
+        "default"
+      ],
+      "supported_endpoint_types": [
+        "anthropic",
+        "openai"
+      ]
+    },
+    {
+      "model_name": "sd-2-0-mini",
+      "description": "SD 2.0 Mini generates 720p video lasting 4–15 seconds from text, a first frame, first and last frames, multiple images, video or audio. Reference video is billed at the output rate.",
+      "icon": "Doubao.Color",
+      "tags": "Video",
+      "vendor_id": 1,
+      "quota_type": 1,
+      "model_ratio": 0,
+      "model_price": 0.23,
+      "group_model_price": {
+        "default": 0.23
+      },
+      "group_pricing_rule": {
+        "default": {
+          "reference_video": {
+            "mode": "same_output",
+            "default_seconds": 15,
+            "max_seconds": 15
+          },
+          "billing_mode": "per_second",
+          "base_price": 0.23,
+          "dimensions": {
+            "mode": "per_second",
+            "price": 0.23
+          }
+        }
+      },
+      "owner_by": "",
+      "completion_ratio": 0,
+      "enable_groups": [
+        "default"
+      ],
+      "supported_endpoint_types": [
+        "openai-video",
+        "seedance-ark"
+      ]
+    },
+    {
+      "model_name": "wan-3.0-1080p",
+      "description": "Alibaba’s Wan 3.0 generates 1080p video lasting 2–30 seconds from text and up to 10 images, 5 videos and 5 audio clips.",
+      "icon": "AlibabaCloud.Color",
+      "tags": "Video",
+      "vendor_id": 8,
+      "quota_type": 1,
+      "model_ratio": 0,
+      "model_price": 0.85,
+      "group_model_price": {
+        "default": 0.85
+      },
+      "group_pricing_rule": {
+        "default": {
+          "billing_mode": "per_second",
+          "base_price": 0.85,
+          "dimensions": {
+            "mode": "per_second",
+            "price": 0.85
+          }
+        }
+      },
+      "owner_by": "",
+      "completion_ratio": 0,
+      "enable_groups": [
+        "default"
+      ],
+      "supported_endpoint_types": [
+        "happyhorse-aliyun",
+        "openai-video",
+        "seedance-ark"
+      ]
+    },
+    {
+      "model_name": "magi-2-1080p",
+      "description": "Magi-2 generates 4–30 seconds of 1080p video in 16:9, 9:16, 1:1, 4:3, 3:4 or 21:9 via OpenAI Video and Ark. Use text, first and last frames, up to 10 images, 5 videos and 5 audio clips (20 files total). Each clip must be 2–30 seconds. Video and audio each have a combined limit of 30 seconds. Reference video is billed at the output rate.",
+      "icon": "SandAI",
+      "tags": "Video",
+      "vendor_id": 18,
+      "quota_type": 1,
+      "model_ratio": 0,
+      "model_price": 0.36,
+      "group_model_price": {
+        "default": 0.36
+      },
+      "group_pricing_rule": {
+        "default": {
+          "reference_video": {
+            "mode": "same_output",
+            "default_seconds": 30,
+            "max_seconds": 30
+          },
+          "billing_mode": "per_second",
+          "ignore_other_ratios": true,
+          "base_price": 0.36,
+          "dimensions": {
+            "mode": "per_second",
+            "price": 0.36
+          }
+        }
+      },
+      "owner_by": "",
+      "completion_ratio": 0,
+      "enable_groups": [
+        "default"
+      ],
+      "supported_endpoint_types": [
+        "openai-video",
+        "seedance-ark"
+      ]
+    },
+    {
+      "model_name": "sd-2-5-flash-480p",
+      "description": "SD 2.5 Flash generates 480p video lasting 4–30 seconds from text, first and last frames or mixed media. Use up to 30 images, 10 videos and 10 audio clips (50 files total). Video and audio references must be 2–30 seconds each. Audio-only input is supported. Reference video is billed at the output rate.",
+      "icon": "Doubao.Color",
+      "tags": "Video",
+      "vendor_id": 1,
+      "quota_type": 1,
+      "model_ratio": 0,
+      "model_price": 0.24,
+      "group_model_price": {
+        "default": 0.24
+      },
+      "group_pricing_rule": {
+        "default": {
+          "reference_video": {
+            "mode": "same_output",
+            "default_seconds": 30,
+            "max_seconds": 30
+          },
+          "billing_mode": "per_second",
+          "ignore_other_ratios": true,
+          "base_price": 0.24,
+          "dimensions": {
+            "mode": "per_second",
+            "price": 0.24
+          }
+        }
+      },
+      "owner_by": "",
+      "completion_ratio": 0,
+      "enable_groups": [
+        "default"
+      ],
+      "supported_endpoint_types": [
+        "openai-video",
+        "seedance-ark"
+      ]
+    }
+  ],
+  "group_ratio": {
+    "default": 1,
+    "official": 5,
+    "stable": 2
+  },
+  "pricing_version": "a42d372ccf0b5dd13ecf71203521f9d2",
+  "success": true,
+  "supported_endpoint": {
+    "anthropic": {
+      "path": "/v1/messages",
+      "method": "POST"
+    },
+    "gemini": {
+      "path": "/v1beta/models/{model}:generateContent",
+      "method": "POST"
+    },
+    "happyhorse-aliyun": {
+      "path": "/api/v1/services/aigc/video-generation/video-synthesis",
+      "method": "POST"
+    },
+    "image-edit": {
+      "path": "/v1/images/edits",
+      "method": "POST"
+    },
+    "image-generation": {
+      "path": "/v1/images/generations",
+      "method": "POST"
+    },
+    "kling-image-to-video": {
+      "path": "/image-to-video/kling-4.0",
+      "method": "POST"
+    },
+    "kling-omni-video": {
+      "path": "/omni-video/kling-4.0",
+      "method": "POST"
+    },
+    "kling-text-to-video": {
+      "path": "/text-to-video/kling-4.0",
+      "method": "POST"
+    },
+    "openai": {
+      "path": "/v1/chat/completions",
+      "method": "POST"
+    },
+    "openai-response": {
+      "path": "/v1/responses",
+      "method": "POST"
+    },
+    "openai-video": {
+      "path": "/v1/videos",
+      "method": "POST"
+    },
+    "seedance-ark": {
+      "path": "/api/v3/contents/generations/tasks",
+      "method": "POST"
+    },
+    "suno-music": {
+      "path": "/suno/submit/music",
+      "method": "POST"
+    },
+    "suno-submit-music": {
+      "path": "/suno/submit/music",
+      "method": "POST"
+    },
+    "vidu-img2video": {
+      "path": "/ent/v2/img2video",
+      "method": "POST"
+    },
+    "vidu-reference2video": {
+      "path": "/ent/v2/reference2video",
+      "method": "POST"
+    },
+    "vidu-start-end2video": {
+      "path": "/ent/v2/start-end2video",
+      "method": "POST"
+    },
+    "vidu-text2video": {
+      "path": "/ent/v2/text2video",
+      "method": "POST"
+    }
+  },
+  "usable_group": {
+    "default": "Default",
+    "official": "Official API",
+    "stable": "Stable"
+  },
+  "vendors": [
+    {
+      "id": 9,
+      "name": "Vidu",
+      "description": "Managed by LiteLLM fallback importer",
+      "icon": "Vidu"
+    },
+    {
+      "id": 6,
+      "name": "Kling",
+      "description": "Managed by LiteLLM fallback importer",
+      "icon": "Kling.Color"
+    },
+    {
+      "id": 13,
+      "name": "ByteDance",
+      "icon": "Doubao.Color"
+    },
+    {
+      "id": 1,
+      "name": "ByteDance",
+      "description": "Managed by LiteLLM fallback importer",
+      "icon": "Doubao.Color"
+    },
+    {
+      "id": 11,
+      "name": "Suno",
+      "description": "Suno turns text into music, no matter your musical background.",
+      "icon": "Suno.Color"
+    },
+    {
+      "id": 17,
+      "name": "Meta",
+      "description": "Meta Muse image and video generation models",
+      "icon": "Meta.Color"
+    },
+    {
+      "id": 19,
+      "name": "iFlytek",
+      "icon": "Spark.Color"
+    },
+    {
+      "id": 7,
+      "name": "Google",
+      "icon": "Gemini.Color"
+    },
+    {
+      "id": 8,
+      "name": "Alibaba",
+      "description": "Managed by LiteLLM fallback importer",
+      "icon": "AlibabaCloud.Color"
+    },
+    {
+      "id": 14,
+      "name": "MiniMax",
+      "description": "Managed by LiteLLM fallback importer",
+      "icon": "Minimax.Color"
+    },
+    {
+      "id": 12,
+      "name": "KlingAI",
+      "description": "Managed by LiteLLM fallback importer",
+      "icon": "Kling.Color"
+    },
+    {
+      "id": 3,
+      "name": "OpenAI",
+      "description": "Managed by LiteLLM fallback importer",
+      "icon": "OpenAI.Color"
+    },
+    {
+      "id": 4,
+      "name": "xAI",
+      "description": "Managed by LiteLLM fallback importer",
+      "icon": "XAI.Color"
+    },
+    {
+      "id": 10,
+      "name": "Anthropic",
+      "description": "Managed by LiteLLM fallback importer",
+      "icon": "Claude.Color"
+    },
+    {
+      "id": 16,
+      "name": "Kuaishou",
+      "icon": "Kling.Color"
+    },
+    {
+      "id": 18,
+      "name": "SandAI",
+      "description": "Managed by LiteLLM fallback importer",
+      "icon": "SandAI"
+    }
+  ]
+}
