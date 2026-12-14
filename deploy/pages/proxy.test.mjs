@@ -75,6 +75,45 @@ test('API proxy preserves session, CSRF origin, request body and streaming respo
   }
 });
 
+test('console and model relay routes keep caller identity separate and never replay a rejected submission', async () => {
+  const routes = JSON.parse(await readFile(new URL('./worker-routes.json', import.meta.url), 'utf8'));
+  const prefixes = ['api', 'v1', 'v1beta', 'v1alpha', 'pg', 'mj', 'fast/mj', 'relax/mj',
+    'turbo/mj', 'suno', 'kling', 'fal', 'upload'];
+  assert.deepEqual(routes.toSorted(), prefixes.map(prefix => `iapi.si/${prefix}/*`).sort());
+  const originalFetch = globalThis.fetch;
+  const rejected = new Response(null, { status: 429, headers: { 'Retry-After': '10' } });
+  const forwarded = [];
+  globalThis.fetch = async request => {
+    forwarded.push([request.url, request.headers.get('X-Real-IP')]);
+    assert.equal(request.headers.get('Authorization'), 'Bearer test-only');
+    assert.equal(request.headers.has('X-Forwarded-For'), false);
+    return rejected;
+  };
+  try {
+    const expected = [];
+    for (const prefix of prefixes) {
+      for (const ip of ['192.0.2.10', '2001:db8::2']) {
+        const path = `/${prefix}/models?version=test`;
+        const request = new Request('https://iapi.si' + path, {
+          method: 'POST',
+          headers: {
+            Authorization: 'Bearer test-only', 'CF-Connecting-IP': ip,
+            'X-Real-IP': '192.0.2.99', 'X-Forwarded-For': '192.0.2.99',
+          },
+          body: '{}',
+        });
+        const response = await worker.fetch(request, {});
+        assert.equal(response.status, 429);
+        assert.equal(response.headers.get('Retry-After'), '10');
+        expected.push(['https://api.iapi.si' + path, ip]);
+      }
+    }
+    assert.deepEqual(forwarded, expected);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test('UI routes and static files stay on Pages', async () => {
   for (const path of ['/', '/console', '/sign-in', '/static/index.js', '/api-not-an-endpoint']) {
     const request = new Request(`https://iapi.si${path}`);

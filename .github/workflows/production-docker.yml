@@ -37,7 +37,7 @@ jobs:
           docker compose -f deploy/ingress-compose.yml config --quiet
           node --test deploy/bepusdt/edge.test.mjs deploy/pages/proxy.test.mjs
           cd deploy
-          sha256sum ingress-compose.yml bepusdt/edge.mjs pages/_worker.js > SHA256SUMS
+          sha256sum ingress-compose.yml bepusdt/edge.mjs pages/_worker.js pages/worker-routes.json > SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
           name: ingress-${{ github.sha }}
@@ -45,6 +45,7 @@ jobs:
             deploy/ingress-compose.yml
             deploy/bepusdt/edge.mjs
             deploy/pages/_worker.js
+            deploy/pages/worker-routes.json
             deploy/SHA256SUMS
           retention-days: 14
 

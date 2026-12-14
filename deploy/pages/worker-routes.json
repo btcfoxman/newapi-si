@@ -1,0 +1,15 @@
+[
+  "iapi.si/api/*",
+  "iapi.si/v1/*",
+  "iapi.si/v1beta/*",
+  "iapi.si/v1alpha/*",
+  "iapi.si/pg/*",
+  "iapi.si/mj/*",
+  "iapi.si/fast/mj/*",
+  "iapi.si/relax/mj/*",
+  "iapi.si/turbo/mj/*",
+  "iapi.si/suno/*",
+  "iapi.si/kling/*",
+  "iapi.si/fal/*",
+  "iapi.si/upload/*"
+]
