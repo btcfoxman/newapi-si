@@ -51,6 +51,9 @@ test('API proxy preserves session, CSRF origin, request body and streaming respo
     assert.equal(request.headers.get('Origin'), 'https://iapi.si');
     assert.equal(request.headers.get('Authorization'), 'Bearer test-only');
     assert.equal(request.headers.get('X-Forwarded-Host'), 'iapi.si');
+    assert.equal(request.headers.get('X-Real-IP'), '2001:db8::1');
+    assert.equal(request.headers.has('X-Forwarded-For'), false);
+    assert.equal(request.headers.has('Forwarded'), false);
     assert.equal(await request.text(), '{"test":true}');
     assert.equal(options.redirect, 'manual');
     assert.equal(options.cf.cacheTtl, 0);
@@ -59,7 +62,11 @@ test('API proxy preserves session, CSRF origin, request body and streaming respo
   try {
     const request = new Request('https://iapi.si/api/user/login?next=%2Fconsole', {
       method: 'POST',
-      headers: { Cookie: 'session=existing', Origin: 'https://iapi.si', Authorization: 'Bearer test-only' },
+      headers: {
+        Cookie: 'session=existing', Origin: 'https://iapi.si', Authorization: 'Bearer test-only',
+        'CF-Connecting-IP': '2001:db8::1', 'X-Real-IP': '192.0.2.9',
+        'X-Forwarded-For': '192.0.2.7', Forwarded: 'for=192.0.2.8',
+      },
       body: '{"test":true}',
     });
     assert.equal(await worker.fetch(request, {}), response);

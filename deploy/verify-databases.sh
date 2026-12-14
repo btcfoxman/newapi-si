@@ -44,13 +44,37 @@ for engine in sqlite mysql; do
     fi
     docker run -d --name "ci-$engine-app" --network ci-databases -p 127.0.0.1:3010:3000 \
         -e SQL_DSN="$dsn" -e SQLITE_PATH=/data/source.db -e SESSION_SECRET="$(openssl rand -hex 32)" \
-        -e GENERATE_DEFAULT_TOKEN=false "$image"
+        -e GENERATE_DEFAULT_TOKEN=false -e CRITICAL_RATE_LIMIT=1 "$image"
     curl --retry 12 --retry-delay 2 --retry-all-errors -fsS "$url" | jq -e --arg engine "$engine" '.data.database_type == $engine and .data.status == false'
     pw="Aa1!$(openssl rand -hex 12)"
     jq -nc --arg pw "$pw" '{username:"ciadmin", password:$pw, confirmPassword:$pw}' |
         curl -fsS -H 'Content-Type: application/json' --data-binary @- "$url" | jq -e '.success'
     docker restart "ci-$engine-app"
     curl --retry 12 --retry-delay 2 --retry-all-errors -fsS "$url" | jq -e '.data.status'
+    # The disposable user's login consumes the one IP slot. Payment must reach
+    # validation once and retain its own account limit. No order is created.
+    CI_PASSWORD="$pw" python3 - <<'PY'
+import os
+import requests
+
+base = 'http://127.0.0.1:3010/api'
+login = requests.post(base + '/user/login', timeout=10, json={
+    'username': 'ciadmin', 'password': os.environ['CI_PASSWORD'],
+})
+assert login.status_code == 200 and login.json()['success']
+session = login.json()['data']
+headers = {'Authorization': 'Bearer ' + session['access_token'],
+           'New-Api-User': str(session['user']['id'])}
+assert requests.get(base + '/ratio_config', timeout=10).status_code == 429
+payment = base + '/user/pay'
+invalid = {'amount': 0, 'payment_method': 'usdt.trc20'}
+assert requests.post(payment, json=invalid, timeout=10).status_code == 401
+first = requests.post(payment, headers=headers, json=invalid, timeout=10)
+assert first.status_code == 200 and first.json()['message'] == 'error'
+limited = requests.post(payment, headers=headers, json=invalid, timeout=10)
+assert limited.status_code == 429 and int(limited.headers['Retry-After']) > 0
+print('Login and payment limits are independent, with payment authentication enforced.')
+PY
     docker stop "ci-$engine-app"
 done
 docker cp ci-sqlite-app:/data/. ../sqlite-source

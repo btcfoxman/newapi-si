@@ -20,13 +20,22 @@ export default {
       url.port = '';
       return Response.redirect(url.toString(), 308);
     }
-    if (!backendPath.test(url.pathname)) return env.ASSETS.fetch(request);
+    if (!backendPath.test(url.pathname)) {
+      return env.ASSETS ? env.ASSETS.fetch(request) : new Response(null, { status: 404 });
+    }
 
     const originHost = url.host;
     url.protocol = 'https:';
     url.hostname = 'api.iapi.si';
     url.port = '';
     const upstream = new Request(url, request);
+    // The iapi.si/api/* route runs in the same zone as the API. Only use
+    // Cloudflare's visitor address, never a proxy chain supplied by the caller.
+    const visitor = request.headers.get('CF-Connecting-IP');
+    upstream.headers.delete('Forwarded');
+    upstream.headers.delete('X-Forwarded-For');
+    upstream.headers.delete('X-Real-IP');
+    if (visitor) upstream.headers.set('X-Real-IP', visitor);
     upstream.headers.set('X-Forwarded-Host', originHost);
     upstream.headers.set('X-Forwarded-Proto', 'https');
     upstream.headers.set('Cache-Control', 'no-store');
