@@ -1,0 +1,99 @@
+diff --git a/app/handler/epay/epay.go b/app/handler/epay/epay.go
+index 9bf209b..8770c46 100644
+--- a/app/handler/epay/epay.go
++++ b/app/handler/epay/epay.go
+@@ -66 +66 @@ func (e Epay) Submit(ctx *gin.Context) {
+-		ctx.String(200, "签名错误")
++		ctx.String(http.StatusForbidden, "Invalid signature")
+@@ -88,0 +89,7 @@ func (e Epay) Submit(ctx *gin.Context) {
++	crypto, err := model.GetCrypto(model.TradeType(data.Type))
++	if err != nil || crypto != model.USDT || data.Address != "" || data.Rate != "" ||
++		data.Fiat != model.USD || !money.IsPositive() || !money.Equal(money.Truncate(2)) {
++		ctx.String(http.StatusBadRequest, "Expected a USD amount payable in USDT")
++		return
++	}
++
+@@ -103 +110 @@ func (e Epay) Submit(ctx *gin.Context) {
+-		ctx.String(200, fmt.Sprintf("订单创建失败：%v", err2))
++		ctx.String(http.StatusConflict, "Payment unavailable. Choose another network or try again later.")
+@@ -158 +165 @@ func (e Epay) verify(data map[string]string) (submit, error) {
+-		params.Fiat = model.CNY
++		params.Fiat = model.USD
+diff --git a/app/model/order.go b/app/model/order.go
+index ab49b74..efb1b39 100644
+--- a/app/model/order.go
++++ b/app/model/order.go
+@@ -382 +382,3 @@ func CalcTradeAmount(wallets []Wallet, rate decimal.Decimal, p OrderParams) (Wal
+-	Db.Where("status in (?) and trade_type = ?", status, p.TradeType).Find(&orders)
++	if err := Db.Where("status in (?) and trade_type = ?", status, p.TradeType).Find(&orders).Error; err != nil {
++		return Wallet{}, "", err
++	}
+@@ -384 +386 @@ func CalcTradeAmount(wallets []Wallet, rate decimal.Decimal, p OrderParams) (Wal
+-		lock[order.Address+order.Amount] = true
++		lock[order.MatchAddress+"|"+order.Amount] = true
+@@ -401 +403 @@ func CalcTradeAmount(wallets []Wallet, rate decimal.Decimal, p OrderParams) (Wal
+-			k := w.GetMatchAddr() + amount.String()
++			k := w.GetMatchAddr() + "|" + amount.String()
+@@ -408,0 +411,3 @@ func CalcTradeAmount(wallets []Wallet, rate decimal.Decimal, p OrderParams) (Wal
++		if p.ApiType == OrderApiTypeEpay {
++			return Wallet{}, "", errors.New("exact USDT amount unavailable")
++		}
+diff --git a/app/model/trade.go b/app/model/trade.go
+index 506a2d7..d4549b1 100644
+--- a/app/model/trade.go
++++ b/app/model/trade.go
+@@ -146,3 +146,6 @@ func BuildTrade(p OrderParams) (Trade, error) {
+-	rate, err := GetOrderRate(crypto, p.Fiat, p.Rate)
+-	if err != nil {
+-		return Trade{}, err
++	rate := decimal.NewFromInt(1)
++	if p.ApiType != OrderApiTypeEpay || p.Fiat != USD || crypto != USDT {
++		rate, err = GetOrderRate(crypto, p.Fiat, p.Rate)
++		if err != nil {
++			return Trade{}, err
++		}
+@@ -174,0 +178,4 @@ func BuildTrade(p OrderParams) (Trade, error) {
++	if p.ApiType == OrderApiTypeEpay && amount != p.Money.String() {
++		return Trade{}, fmt.Errorf("exact USDT amount unavailable")
++	}
++
+diff --git a/static/checkout/official/assets/js/checkout.js b/static/checkout/official/assets/js/checkout.js
+index 7956521..244f0ed 100644
+--- a/static/checkout/official/assets/js/checkout.js
++++ b/static/checkout/official/assets/js/checkout.js
+@@ -5 +5 @@
+-    var lang = 'zh';
++    var lang = 'en';
+@@ -17 +17,2 @@
+-            return ((navigator.language || navigator.userLanguage || 'en').toLowerCase().indexOf('zh') === 0) ? 'zh' : 'en';
++            var saved = localStorage.getItem('checkoutLanguage');
++            return ['zh', 'zh-TW', 'en', 'ja', 'vi', 'ru', 'fr'].includes(saved) ? saved : 'en';
+@@ -22,0 +24,6 @@
++        var picker = document.getElementById('language');
++        picker.value = lang;
++        picker.onchange = function () {
++            try { localStorage.setItem('checkoutLanguage', picker.value); } catch (e) {}
++            switchLang(picker.value);
++        };
+@@ -67 +74 @@
+-            document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
++            document.documentElement.lang = lang === 'zh' ? 'zh-CN' : lang;
+@@ -72 +79 @@
+-        if (l !== 'zh' && l !== 'en') { console.warn('Use "zh" or "en"'); return; }
++        if (!['zh', 'zh-TW', 'en', 'ja', 'vi', 'ru', 'fr'].includes(l)) return;
+diff --git a/static/checkout/official/views/checkout.html b/static/checkout/official/views/checkout.html
+index aad396d..9233d5f 100644
+--- a/static/checkout/official/views/checkout.html
++++ b/static/checkout/official/views/checkout.html
+@@ -2 +2 @@
+-<html lang="zh-CN">
++<html lang="en">
+@@ -6 +6 @@
+-    <title>BEpusdt 一款更好用的个人加密货币收款网关</title>
++    <title>IAPI Checkout</title>
+@@ -14,0 +15,5 @@
++<select id="language" aria-label="Language" style="position:fixed;top:8px;right:10px;z-index:5;padding:5px;border-radius:6px">
++    <option value="en">English</option><option value="zh">简体中文</option>
++    <option value="zh-TW">繁體中文</option><option value="fr">Français</option>
++    <option value="ja">日本語</option><option value="ru">Русский</option><option value="vi">Tiếng Việt</option>
++</select>

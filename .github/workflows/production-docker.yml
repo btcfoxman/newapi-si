@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       deploy_scope:
-        description: 'Release the full application, publish Pages only, or prepare artifacts without deployment'
+        description: 'Release the full application, publish Pages only, prepare artifacts or publish the BEpusdt image'
         type: choice
-        options: [full, pages, prepare]
+        options: [full, pages, prepare, bepusdt]
         default: full
 
 permissions:
@@ -21,8 +21,65 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  bepusdt:
+    if: inputs.deploy_scope == 'bepusdt'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      UPSTREAM: 8a91be6a155c28cc07db18aaad0ecd06aae71582
+      GATEWAY_IMAGE: ghcr.io/btcfoxman/iapi-bepusdt:${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: v03413/BEpusdt
+          ref: ${{ env.UPSTREAM }}
+          path: upstream
+          persist-credentials: false
+      - name: Prepare pinned BEpusdt v1.24.4 for IAPI
+        run: |
+          set -euo pipefail
+          test "$(git -C upstream rev-parse HEAD)" = "$UPSTREAM"
+          git -C upstream apply --unidiff-zero ../deploy/bepusdt/iapi.patch
+          cp deploy/bepusdt/locales/*.json upstream/static/checkout/official/assets/locales/
+          node --check upstream/static/checkout/official/assets/js/checkout.js
+          POSTGRESQL_DSN=validation-only docker compose -f deploy/bepusdt/compose.yml config --quiet
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: upstream
+          file: upstream/dockerfile
+          load: true
+          platforms: linux/amd64
+          tags: ${{ env.GATEWAY_IMAGE }}
+          build-args: VERSION=v1.24.4-iapi
+          cache-from: type=gha,scope=bepusdt
+          cache-to: type=gha,mode=max,scope=bepusdt
+      - name: Exercise signed checkout on a disposable PostgreSQL database
+        run: bash deploy/bepusdt/verify.sh
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish verified payment image
+        run: |
+          set -euo pipefail
+          docker push "$GATEWAY_IMAGE"
+          mkdir gateway-release
+          docker save "$GATEWAY_IMAGE" | gzip -1 > gateway-release/bepusdt.tar.gz
+          cd gateway-release
+          sha256sum bepusdt.tar.gz > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bepusdt-${{ github.sha }}
+          path: gateway-release
+          retention-days: 14
+
   image:
-    if: github.event_name != 'workflow_dispatch' || inputs.deploy_scope != 'pages'
+    if: github.event_name != 'workflow_dispatch' || (inputs.deploy_scope != 'pages' && inputs.deploy_scope != 'bepusdt')
     runs-on: ubuntu-latest
     timeout-minutes: 50
     steps:
@@ -146,6 +203,7 @@ jobs:
           retention-days: 14
 
   frontend:
+    if: inputs.deploy_scope != 'bepusdt'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

@@ -1,0 +1,52 @@
+[
+  {
+    "name": "USDT · TRON (TRC20)",
+    "type": "usdt.trc20",
+    "icon": "LuCreditCard"
+  },
+  {
+    "name": "USDT · BNB Smart Chain (BEP20)",
+    "type": "usdt.bep20",
+    "icon": "LuCreditCard"
+  },
+  {
+    "name": "USDT · Ethereum (ERC20)",
+    "type": "usdt.erc20",
+    "icon": "LuCreditCard"
+  },
+  {
+    "name": "USDT · Arbitrum",
+    "type": "usdt.arbitrum",
+    "icon": "LuCreditCard"
+  },
+  {
+    "name": "USDT · Polygon",
+    "type": "usdt.polygon",
+    "icon": "LuCreditCard"
+  },
+  {
+    "name": "USDT · Solana",
+    "type": "usdt.solana",
+    "icon": "LuCreditCard"
+  },
+  {
+    "name": "USDT · TON",
+    "type": "usdt.ton",
+    "icon": "LuCreditCard"
+  },
+  {
+    "name": "USDT · Aptos",
+    "type": "usdt.aptos",
+    "icon": "LuCreditCard"
+  },
+  {
+    "name": "USDT · X Layer",
+    "type": "usdt.xlayer",
+    "icon": "LuCreditCard"
+  },
+  {
+    "name": "USDT · Plasma",
+    "type": "usdt.plasma",
+    "icon": "LuCreditCard"
+  }
+]

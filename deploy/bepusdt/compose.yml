@@ -1,0 +1,31 @@
+name: iapi-bepusdt
+services:
+  gateway:
+    image: ${GATEWAY_IMAGE:?Supply the verified gateway image}
+    container_name: iapi-bepusdt
+    restart: unless-stopped
+    user: "65534:65534"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    tmpfs:
+      - /tmp:size=48m,mode=1777,noexec,nosuid
+    environment:
+      POSTGRESQL_DSN: ${POSTGRESQL_DSN:?A dedicated PostgreSQL connection is required}
+      LISTEN: ":8080"
+      LOG: /tmp/logs/
+    networks: [default, database]
+    ports:
+      - "127.0.0.1:3088:8080"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/checkout/official/assets/locales/en.json"]
+      interval: 15s
+      timeout: 5s
+      retries: 6
+    # Upstream emits one-time setup credentials to stdout.
+    logging:
+      driver: none
+networks:
+  database:
+    external: true
+    name: newapi-si-database
