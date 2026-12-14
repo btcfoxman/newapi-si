@@ -1,5 +1,5 @@
 [Unit]
-Description=Renew newapi.si origin certificate and reload its Nginx container
+Description=Renew api.iapi.si origin certificate and reload its Nginx container
 After=docker.service network-online.target
 Requires=docker.service
 

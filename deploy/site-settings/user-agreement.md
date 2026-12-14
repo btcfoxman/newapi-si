@@ -2,7 +2,7 @@
 
 更新日期：2026 年 12 月 3 日
 
-本协议适用于通过 newapi.si、www.newapi.si 和 api.newapi.si 提供的 NewAPIs 网站、控制台及 API 服务。使用前请阅读本协议及隐私政策；如不同意，请停止注册或使用。
+本协议适用于通过 iapi.si 和 api.iapi.si 提供的 NewAPIs 网站、控制台及 API 服务。使用前请阅读本协议及隐私政策；如不同意，请停止注册或使用。
 
 ## 1. 服务范围
 

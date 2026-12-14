@@ -2,13 +2,21 @@
 // and cookies while the fixed upstream prevents this from becoming an open proxy.
 const backendPath = /^\/(api|v1|v1beta|v1alpha|pg|mj|suno|kling|fal|upload)(\/|$)|^\/(fast|relax|turbo)\/mj(\/|$)/;
 
+const aliases = new Set([
+  'newapi.si',
+  'www.newapi.si',
+  'overseasapi.com',
+  'www.overseasapi.com',
+  'www.iapi.si',
+]);
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     // Canonicalize before serving assets or issuing any session/API requests.
-    if (url.hostname === 'newapi.si') {
+    if (aliases.has(url.hostname) || (url.hostname === 'iapi.si' && url.protocol !== 'https:')) {
       url.protocol = 'https:';
-      url.hostname = 'www.newapi.si';
+      url.hostname = 'iapi.si';
       url.port = '';
       return Response.redirect(url.toString(), 308);
     }
@@ -16,7 +24,7 @@ export default {
 
     const originHost = url.host;
     url.protocol = 'https:';
-    url.hostname = 'api.newapi.si';
+    url.hostname = 'api.iapi.si';
     url.port = '';
     const upstream = new Request(url, request);
     upstream.headers.set('X-Forwarded-Host', originHost);

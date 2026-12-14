@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       deploy_scope:
-        description: 'Release the full application or only the Cloudflare Pages frontend'
+        description: 'Release the full application, publish Pages only, or prepare artifacts without deployment'
         type: choice
-        options: [full, pages]
+        options: [full, pages, prepare]
         default: full
 
 permissions:
@@ -62,6 +62,14 @@ jobs:
           curl -fsS http://127.0.0.1:3010/api/setup | jq -e '.success == true and .data.status == false and .data.database_type == "sqlite"'
           code=$(curl -s -o /tmp/models.json -w '%{http_code}' http://127.0.0.1:3010/v1/models)
           test "$code" = 401
+          for origin in https://iapi.si https://api.iapi.si; do
+            code=$(curl -sS -o /dev/null -w '%{http_code}' -X POST -H "Origin: $origin" http://127.0.0.1:3010/api/user/auth/refresh)
+            test "$code" = 401
+          done
+          for origin in https://newapi.si https://www.newapi.si https://overseasapi.com https://www.overseasapi.com https://www.iapi.si http://iapi.si; do
+            code=$(curl -sS -o /dev/null -w '%{http_code}' -X POST -H "Origin: $origin" http://127.0.0.1:3010/api/user/auth/refresh)
+            test "$code" = 403
+          done
       - name: Publish validated image
         env:
           IMAGE_TAG: ${{ github.sha }}
@@ -73,7 +81,7 @@ jobs:
           docker compose -f deploy/ingress-compose.yml config --quiet
           certs=$(mktemp -d)
           trap 'rm -rf "$certs"' EXIT
-          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=api.newapi.si \
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=api.iapi.si \
             -keyout "$certs/privkey.pem" -out "$certs/fullchain.pem" 2>/dev/null
           image=$(docker compose -f deploy/ingress-compose.yml config --format json | jq -er '.services.nginx.image')
           docker run --rm \
@@ -153,7 +161,7 @@ jobs:
           retention-days: 14
   deploy:
     needs: image
-    if: vars.BACKEND_DEPLOY_ENABLED == 'true'
+    if: vars.BACKEND_DEPLOY_ENABLED == 'true' && inputs.deploy_scope != 'prepare'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -219,10 +227,21 @@ jobs:
           apiToken: ${{ secrets.CF_API_TOKEN }}
           accountId: ${{ secrets.CF_ACCOUNT_ID }}
           command: pages deploy web/dist --project-name=${{ vars.CF_PAGES_PROJECT }} --branch=main
+      - name: Verify the canonical site before redirecting existing users
+        run: |
+          set -euo pipefail
+          curl --retry 4 --retry-all-errors --retry-delay 3 -fsS --max-time 20 https://iapi.si/api/status |
+            jq -e '.success == true and .data.server_address == "https://iapi.si"' >/dev/null
+      - name: Publish the same worker on the original Pages domains
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CF_API_TOKEN }}
+          accountId: ${{ secrets.CF_ACCOUNT_ID }}
+          command: pages deploy web/dist --project-name=${{ vars.CF_REDIRECT_PAGES_PROJECT }} --branch=main
       - name: Verify public site and API health
         run: |
           set -euo pipefail
-          for host in api.newapi.si www.newapi.si; do
+          for host in api.iapi.si iapi.si; do
             curl --retry 4 --retry-all-errors --retry-delay 3 --fail --silent --show-error \
               --max-time 20 "https://$host/api/status" | jq -e '.success == true' >/dev/null
             curl --retry 4 --retry-all-errors --retry-delay 3 --fail --silent --show-error \
@@ -237,15 +256,16 @@ jobs:
                   return None
 
           opener = urllib.request.build_opener(NoRedirect)
-          for path in ('/', '/sign-in?redirect=%2Fdashboard%2Foverview', '/api/status'):
-              try:
-                  request = urllib.request.Request('https://newapi.si' + path,
-                      headers={'User-Agent': 'NewAPIs-Deployment-Health/1.0'})
-                  opener.open(request, timeout=20)
-                  raise AssertionError('apex did not redirect: ' + path)
-              except urllib.error.HTTPError as response:
-                  assert response.code == 308, response.code
-                  assert response.headers['Location'] == 'https://www.newapi.si' + path
-                  assert not response.headers.get('Set-Cookie')
-          print('Canonical redirects preserve paths and queries without creating apex sessions.')
+          for host in ('newapi.si', 'www.newapi.si', 'overseasapi.com', 'www.overseasapi.com', 'www.iapi.si'):
+              for path in ('/', '/sign-in?redirect=%2Fdashboard%2Foverview', '/api/status'):
+                  try:
+                      request = urllib.request.Request('https://' + host + path,
+                          headers={'User-Agent': 'NewAPIs-Deployment-Health/1.0'})
+                      opener.open(request, timeout=20)
+                      raise AssertionError('Missing redirect for ' + host + path)
+                  except urllib.error.HTTPError as response:
+                      assert response.code == 308, (host, response.code)
+                      assert response.headers['Location'] == 'https://iapi.si' + path, host
+                      assert not response.headers.get('Set-Cookie'), host
+          print('All five aliases redirect directly to iapi.si without creating sessions.')
           PY

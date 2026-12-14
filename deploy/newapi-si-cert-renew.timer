@@ -1,5 +1,5 @@
 [Unit]
-Description=Daily newapi.si origin certificate renewal
+Description=Daily api.iapi.si origin certificate renewal
 
 [Timer]
 OnCalendar=*-*-* 04:17:00

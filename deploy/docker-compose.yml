@@ -16,7 +16,7 @@ services:
       TZ: Asia/Shanghai
       SQLITE_PATH: /data/new-api.db
       SESSION_COOKIE_SECURE: "true"
-      SESSION_COOKIE_TRUSTED_URL: https://www.newapi.si,https://newapi.si,https://api.newapi.si
+      SESSION_COOKIE_TRUSTED_URL: https://iapi.si,https://api.iapi.si
       GENERATE_DEFAULT_TOKEN: "false"
     healthcheck:
       test: ["CMD-SHELL", "wget -q -O - http://127.0.0.1:3000/api/status | grep -q '\"success\":true'"]
