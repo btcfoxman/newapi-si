@@ -97,3 +97,54 @@ index aad396d..9233d5f 100644
 +    <option value="zh-TW">繁體中文</option><option value="fr">Français</option>
 +    <option value="ja">日本語</option><option value="ru">Русский</option><option value="vi">Tiếng Việt</option>
 +</select>
+diff --git a/app/task/evm.go b/app/task/evm.go
+index 3a57397..f31f3da 100644
+--- a/app/task/evm.go
++++ b/app/task/evm.go
+@@ -10,0 +11 @@ import (
++	"slices"
+@@ -213,0 +215 @@ func (e *evm) getBlockByNumber(a any) {
++		time.Sleep(2 * time.Second)
+@@ -224,0 +227 @@ func (e *evm) getBlockByNumber(a any) {
++		time.Sleep(2 * time.Second)
+@@ -231 +234,7 @@ func (e *evm) getBlockByNumber(a any) {
+-	conf.RecordSuccess(e.Network, cast.ToString(b.To))
++	blocks := gjson.ParseBytes(body)
++	if resp.StatusCode != http.StatusOK || !blocks.IsArray() || len(blocks.Array()) != len(items) {
++		conf.RecordFailure(e.Network)
++		time.Sleep(2 * time.Second)
++		e.blockScanQueue.In <- b
++		return
++	}
+@@ -235,2 +244,2 @@ func (e *evm) getBlockByNumber(a any) {
+-	for _, itm := range gjson.ParseBytes(body).Array() {
+-		if itm.Get("error").Exists() {
++	for _, itm := range blocks.Array() {
++		if itm.Get("error").Exists() || !itm.Get("result.timestamp").Exists() {
+@@ -237,0 +247 @@ func (e *evm) getBlockByNumber(a any) {
++			time.Sleep(2 * time.Second)
+@@ -258,0 +269 @@ func (e *evm) getBlockByNumber(a any) {
++		time.Sleep(2 * time.Second)
+@@ -264,0 +276 @@ func (e *evm) getBlockByNumber(a any) {
++	conf.RecordSuccess(e.Network, cast.ToString(b.To))
+@@ -320 +332,11 @@ func (e *evm) parseEventTransfer(b evmBlock, timestamp map[string]time.Time) ([]
+-	post := []byte(fmt.Sprintf(`{"jsonrpc":"2.0","method":"eth_getLogs","params":[{"fromBlock":"0x%x","toBlock":"0x%x","topics":["%s"]}],"id":1}`, b.From, b.To, evmTransferEvent))
++	// Public RPC providers require contract filters for multi-block queries.
++	contracts := make([]string, 0)
++	for _, trade := range model.GetNetworkTrades(model.Network(e.Network)) {
++		if contract := model.GetTradeContract(trade); contract != "" {
++			contracts = append(contracts, fmt.Sprintf("%q", contract))
++		}
++	}
++	if len(contracts) == 0 {
++		return transfers, nil
++	}
++	post := []byte(fmt.Sprintf(`{"jsonrpc":"2.0","method":"eth_getLogs","params":[{"address":[%s],"fromBlock":"0x%x","toBlock":"0x%x","topics":["%s"]}],"id":1}`, strings.Join(contracts, ","), b.From, b.To, evmTransferEvent))
+@@ -340,0 +363,3 @@ func (e *evm) parseEventTransfer(b evmBlock, timestamp map[string]time.Time) ([]
++	if resp.StatusCode != http.StatusOK || !data.Get("result").IsArray() {
++		return transfers, fmt.Errorf("%s invalid eth_getLogs response (HTTP %d)", e.Network, resp.StatusCode)
++	}
+@@ -344,2 +369 @@ func (e *evm) parseEventTransfer(b evmBlock, timestamp map[string]time.Time) ([]
+-		if !ok {
+-
++		if !ok || !slices.Contains(model.GetNetworkTrades(model.Network(e.Network)), tradeType) {

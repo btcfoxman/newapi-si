@@ -1,4 +1,7 @@
 """Disposable GitHub runner only. No wallets, callbacks or coins leave CI."""
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import threading
+import time
 import hashlib
 import json
 import os
@@ -49,3 +52,56 @@ for i, method in enumerate(methods):
     assert submit(f"blocked{i}", network).status_code == 409
     assert sql(f"SELECT fiat,crypto,money,amount,rate FROM bep_order WHERE order_id='CI{i}'") == "USD|USDT|7|7|1"
 print("All ten USDT networks verified at exact parity, including duplicates and amount conflicts.")
+
+# Emulate providers that reject unfiltered Transfer logs on multi-block scans.
+contracts = {
+    "bsc": "0x55d398326f99059ff775485246999027b3197955",
+    "arbitrum": "0xfd086bc7cd5c481dcc9c85ebe478a1c0b69fcbb9",
+    "polygon": "0xc2132d05d31c914a87c6611c10748aeb04b58e8f",
+}
+scanned = {net: threading.Event() for net in contracts}
+heights = dict.fromkeys(contracts, 10000000)
+
+
+class RPC(BaseHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+    def do_POST(self):
+        net = self.path.strip("/")
+        req = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        if isinstance(req, list):
+            reply = [{"id": r["id"], "result": {"timestamp": hex(int(time.time())),
+                      "number": r["params"][0], "transactions": []}} for r in req]
+        elif req["method"] == "eth_blockNumber":
+            heights[net] += 5
+            reply = {"id": req["id"], "result": hex(heights[net])}
+        else:
+            assert req["method"] == "eth_getLogs"
+            filt = req["params"][0]
+            addresses = filt.get("address", [])
+            if (int(filt["toBlock"], 16) > int(filt["fromBlock"], 16)
+                    and set(addresses).intersection(contracts.values()) == {contracts[net]}
+                    and "" not in addresses):
+                scanned[net].set()
+            reply = {"id": req["id"], "result": []}
+        body = json.dumps(reply).encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+
+gateway = subprocess.check_output(["docker", "network", "inspect", "newapi-si-database",
+                                   "-f", "{{(index .IPAM.Config 0).Gateway}}"], text=True).strip()
+rpc = ThreadingHTTPServer((gateway, 0), RPC)
+threading.Thread(target=rpc.serve_forever, daemon=True).start()
+for net in contracts:
+    sql(f"UPDATE bep_conf SET v='http://{gateway}:{rpc.server_port}/{net}' WHERE k='rpc_endpoint_{net}'")
+sql("UPDATE bep_wallet SET other_notify=1 WHERE trade_type IN ('usdt.bep20','usdt.polygon','usdt.arbitrum')")
+deadline = time.monotonic() + 45
+for net, ready in scanned.items():
+    assert ready.wait(max(0, deadline - time.monotonic())), net
+rpc.shutdown()
+print("BSC, Arbitrum and Polygon requested multi-block logs with network-specific contracts.")
