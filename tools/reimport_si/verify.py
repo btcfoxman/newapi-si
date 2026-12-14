@@ -34,6 +34,43 @@ def verify_alias_pricing():
             raise AssertionError("Missing alias usage schema accepted")
 
 
+def verify_video_tasks(si):
+    def run(hook, *args):
+        return si.call("POST", "/api/plugin/task/si-video/dryrun", {"hook": hook, "args": args})
+
+    for model, base, path, status in [
+        ("sd-2-5", imp.LINGYA, "/api/videos", "succeeded"),
+        ("omni-flash-1.2", imp.FLOW, "/v1/videos", "completed"),
+        ("kling-4.0", imp.LEO, "/v1/videos", "succeeded"),
+    ]:
+        request = {"seconds": "6", "watermark": False, "video_urls": ["https://example.org/input.mp4"],
+                   "input_video_seconds": 1, "channel": "other"}
+        ctx = {"model": model, "baseUrl": base, "apiKey": "fixture", "requestBody": request}
+        submit = run("buildSubmitRequest", ctx)
+        assert submit["url"] == base + path + ("/generate" if base == imp.LINGYA else "")
+        assert submit["body"]["duration"] == 6 and submit["body"]["watermark"] is False
+        assert "channel" not in submit["body"] and "input_video_seconds" not in submit["body"]
+        assert run("extractUsage", ctx) == {"seconds": 6, "input_video_seconds": 0 if base == imp.FLOW else 30}
+        ctx.update(run("parseSubmitResponse", ctx, {"body": {"id": "task-id"}}))
+        assert run("buildQueryRequest", ctx)["url"] == base + path + "/task-id"
+        body = {"id": "task-id", "status": status, "billing_usage": {
+            "version": 1, "input_video_seconds": 3.5, "input_video_seconds_source": "verified"}}
+        url = "https://example.org/video.mp4"
+        body.update({"data": [{"url": url}]} if base == imp.LEO else {"video_url": url})
+        result = run("parseTaskResult", ctx, body)
+        assert result["status"] == "SUCCESS" and result["url"] == url
+        assert run("extractUsageOnComplete", ctx, result, body) == {
+            "seconds": 6, "input_video_seconds": 0 if base == imp.FLOW else 3.5}
+        if base != imp.FLOW:
+            body["billing_usage"]["input_video_seconds"] = -1
+            assert run("parseTaskResult", ctx, body)["status"] == "FAILURE"
+        for invalid in (0, 100, -1, 4.5, True, "6s"):
+            request["seconds"] = invalid
+            res = si.session.post(si.base + "/api/plugin/task/si-video/dryrun",
+                                  json={"hook": "buildSubmitRequest", "args": [ctx]}, timeout=10)
+            assert res.status_code == 200 and res.json()["success"] is False
+
+
 def verify():
     assert os.environ["GITHUB_ACTIONS"] == "true"
     base = "http://127.0.0.1:3010"
@@ -72,6 +109,7 @@ def verify():
             assert plan["routes"][name][0] == expected
         assert all(plan["routes"][name][0] == "imgs" for name in inventory["image_routes"])
         imp.apply(si, plan, keys, journal, imp.VIDEO_PLUGIN)
+        verify_video_tasks(si)
         assert all(key not in journal.read_text() for key in keys.values())
         def prices(lang):
             response = requests.get(base + "/api/pricing", params={"lang": lang}, timeout=10)

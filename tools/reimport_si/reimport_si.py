@@ -304,7 +304,7 @@ class Gateway:
         response = self.session.request(method, self.base + path, json=body, timeout=35,
                                         allow_redirects=False)
         if response.status_code != 200 or not response.json().get("success"):
-            if self.base.startswith("http://127.0.0.1:") and response.status_code == 200:
+            if self.base.startswith("http://127.0.0.1:"):
                 print(response.json().get("message"))
             raise RuntimeError(f"{method} {path} failed (HTTP {response.status_code})")
         return response.json().get("data")
@@ -448,7 +448,7 @@ def install_video_plugin(si, history, save, artifact):
         if installed["source"].encode() != source or not installed["plugin"]["enabled"]:
             raise ValueError("Unexpected installed video plugin")
         return
-    for key in ("hailuo",):
+    for key in ("hailuo", "kling"):
         plugin = plugins.get(key)
         if plugin and plugin["enabled"]:
             if plugin["channel_count"] or plugin["in_flight_count"]:
