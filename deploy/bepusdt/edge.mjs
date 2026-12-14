@@ -85,6 +85,13 @@ export default {
     if (!manage) {
       out.set('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; frame-ancestors 'none'; base-uri 'none'")
     }
-    return new Response(origin.body, {status: origin.status, headers: out})
+    const response = new Response(origin.body, {status: origin.status, headers: out})
+    if (manage && path === '/' && origin.headers.get('content-type')?.includes('text/html')) {
+      // The upstream admin bundle references a stylesheet missing from its embedded files.
+      return new HTMLRewriter()
+        .on('link[href="/assets/css/loading.css"]', {element(link) { link.remove() }})
+        .transform(response)
+    }
+    return response
   }
 }

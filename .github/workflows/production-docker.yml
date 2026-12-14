@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       deploy_scope:
-        description: 'Release the full application, publish Pages only, prepare artifacts or publish the BEpusdt image'
+        description: 'Release IAPI, publish Pages, prepare artifacts, validate ingress or publish the BEpusdt image'
         type: choice
         options: [full, pages, prepare, bepusdt, transfer_gateway, ingress]
         default: full
