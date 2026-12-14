@@ -18,8 +18,10 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { useQuery } from '@tanstack/react-query'
 import { useState, useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { useStatus } from '@/hooks/use-status'
+import { localizeSiteContent, localizeSiteItems } from '@/i18n/site-content'
 import { getNotice } from '@/lib/api'
 import { requireServerSuccess } from '@/lib/server-error-message'
 import { useNotificationStore } from '@/stores/notification-store'
@@ -64,6 +66,7 @@ function getAnnouncementKey(item: Record<string, unknown>): string {
  * Provides unread counts and read status management
  */
 export function useNotifications() {
+  const { t, i18n } = useTranslation()
   const [popoverOpen, setPopoverOpen] = useState(false)
   const [activeTab, setActiveTab] = useState<'notice' | 'announcements'>(
     'notice'
@@ -168,8 +171,8 @@ export function useNotifications() {
 
   return {
     // Data
-    notice: noticeContent,
-    announcements,
+    notice: localizeSiteContent(noticeContent, t, i18n.language),
+    announcements: localizeSiteItems(announcements, t, i18n.language),
     loading: noticeLoading || statusLoading,
 
     // Unread counts

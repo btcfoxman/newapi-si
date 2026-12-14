@@ -1,0 +1,77 @@
+/*
+Copyright (C) 2023-2026 QuantumNous
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU Affero General Public License as
+published by the Free Software Foundation, either version 3 of the
+License, or (at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+GNU Affero General Public License for more details.
+
+You should have received a copy of the GNU Affero General Public License
+along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+For commercial licensing, please contact support@quantumnous.com
+*/
+import { createInstance } from 'i18next'
+import { expect, test, vi } from 'vitest'
+
+import { localizeSiteContent, localizeSiteItems } from '../site-content'
+
+test('starts in English regardless of browser locale and persists an explicit choice', async () => {
+  localStorage.removeItem('i18nextLng')
+  vi.spyOn(navigator, 'language', 'get').mockReturnValue('zh-CN')
+  vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['zh-CN'])
+  try {
+    const { default: app } = await import('../config')
+    expect(app.language).toBe('en')
+    await app.changeLanguage('zhTW')
+    expect(document.documentElement.lang).toBe('zh-TW')
+    expect(localStorage.getItem('i18nextLng')).toBe('zhTW')
+    await app.changeLanguage('en')
+    expect(document.documentElement.lang).toBe('en')
+  } finally {
+    vi.restoreAllMocks()
+    localStorage.removeItem('i18nextLng')
+  }
+})
+
+test('localizes public content and docs without modifying custom markup or cached status', async () => {
+  const { resources } = await import('../config')
+  const app = createInstance()
+  await app.init({ resources, fallbackLng: 'en', nsSeparator: false })
+  const source =
+    '<a href="https://docs.iapi.si/en/quickstart">Quickstart guide</a>'
+  const items = [{ id: 1, question: 'Why is my model list empty?' }]
+  for (const [lang, path] of Object.entries({
+    en: 'en',
+    zhCN: 'cn',
+    zhTW: 'zh-tw',
+    fr: 'fr',
+    ja: 'ja',
+    ru: 'ru',
+    vi: 'vi',
+    invalid: 'en',
+  })) {
+    await app.changeLanguage(lang)
+    const text = localizeSiteContent(source, app.t, lang)
+    expect(text).toContain(`href="https://docs.iapi.si/${path}/quickstart"`)
+    const rows = localizeSiteItems(items, app.t, lang)
+    if (path !== 'en') {
+      expect(text).not.toContain('Quickstart guide')
+      expect(rows[0].question).not.toEqual(items[0].question)
+    } else {
+      expect(text).toBe(source)
+    }
+    expect(
+      localizeSiteContent('<p>My custom announcement</p>', app.t, lang)
+    ).toBe('<p>My custom announcement</p>')
+    expect(
+      localizeSiteContent('https://docs.iapi.si.example.org', app.t, lang)
+    ).toBe('https://docs.iapi.si.example.org')
+    expect(items[0].question).toBe('Why is my model list empty?')
+  }
+})

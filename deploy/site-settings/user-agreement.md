@@ -1,33 +1,33 @@
-# IAPI 用户协议
+# IAPI User Agreement
 
-更新日期：2026 年 12 月 3 日
+Updated December 3, 2026
 
-本协议适用于通过 iapi.si 和 api.iapi.si 提供的 IAPI 网站、控制台及 API 服务。使用前请阅读本协议及隐私政策；如不同意，请停止注册或使用。
+This agreement applies to the IAPI website, console and API services at iapi.si and api.iapi.si. Read this agreement and the privacy policy before use. If you disagree, stop registering or using the service.
 
-## 1. 服务范围
+## 1. Services
 
-IAPI 提供 AI API 接入、密钥管理、用量记录及相关账户功能。具体可用模型、接口、分组和额度以控制台及实际开放情况为准。新站上线阶段尚未配置模型渠道，模型列表可能为空；账号创建成功不代表所有模型已开放。
+IAPI provides AI API access, key management, usage records and related account features. Available models, endpoints, groups and limits depend on the console and current availability. Model channels are still being configured and the list may be empty. Creating an account does not grant access to all models.
 
-## 2. 账户与密钥
+## 2. Accounts and keys
 
-请提供真实且可用的注册信息，妥善保护密码与 API 密钥，并对账号授权范围内的使用负责。不得盗用他人账号、密钥或付款资料。发现异常时，请及时更改密码、撤销密钥并联系管理员。管理员不会要求你通过公开聊天发送完整密码或 API 密钥。
+Provide accurate, working registration information. Protect your password and API keys. You are responsible for use authorized through your account. Never misuse another person's account, keys or payment details. If you notice unusual activity, change your password, revoke keys and contact the administrator promptly. Administrators will never ask for a full password or API key in a public chat.
 
-## 3. 使用要求
+## 3. Acceptable use
 
-请遵守适用法律、第三方模型服务规则及知识产权、隐私权要求。不得使用服务开展欺诈、违法内容传播、未经授权的数据获取、入侵攻击，或恶意绕过访问控制和限流。请勿提交没有处理权限的个人信息或机密资料。平台可对异常调用采取限流、暂停密钥等措施，并根据实际情况处理申诉。
+Follow applicable law, model provider rules and intellectual property and privacy requirements. Do not use the service for fraud, distributing unlawful content, unauthorized data collection, intrusion or attacks, or deliberately evading access controls or rate limits. Do not submit personal or confidential data you lack permission to process. We may rate-limit unusual requests or suspend keys and review appeals based on the circumstances.
 
-## 4. 额度与计费
+## 4. Credit and billing
 
-服务可能根据模型按 Token、次数、时长或其他维度计费，以调用时公布的价格、分组和消耗记录为准。请在调用前检查价格及额度。赠送额度、邀请奖励、充值方式、退款规则等仅在明确公布并启用时适用；本站当前不承诺免费测试额度。未启用支付渠道时，请勿向未经确认的账户转账。计费疑问可凭调用时间、请求 ID 和相关记录向管理员反馈。
+Models may charge by token, request, duration or another measure, according to the prices, groups and usage records at request time. Check prices and balance first. Promotional credit, referral rewards, payment methods and refunds apply only when explicitly announced and enabled. We do not guarantee free trial credit. If payments are unavailable, do not transfer money to unverified accounts. For billing questions, provide the administrator with the request time, ID and relevant records.
 
-## 5. 模型输出与服务调整
+## 5. Model output and service changes
 
-模型输出可能不准确、不完整或包含偏差，请根据实际用途核验，勿直接作为重要决策的唯一依据。第三方模型策略、网络、限流与维护可能影响服务；平台会根据实际情况调整可用模型和功能，并通过站内公告发布重要变更。本协议不作固定可用率或特定结果的保证，也不排除依法不得排除的责任。
+Outputs may be inaccurate, incomplete or biased. Verify them for your use case and avoid relying on them alone for important decisions. Provider policies, networks, rate limits and maintenance may affect service. We may adjust available models and features and announce significant changes on the site. We do not guarantee fixed uptime or specific outcomes. This agreement does not exclude liability that cannot legally be excluded.
 
-## 6. 数据与第三方服务
+## 6. Data and third parties
 
-为执行请求，必要的数据可能传输至对应模型服务提供商；账号、用量与日志等处理方式见隐私政策。请先评估业务数据的敏感程度与适用的数据处理要求，再提交请求。
+We may transmit necessary data to the relevant model provider to fulfill requests. See the privacy policy for how we handle accounts, usage and logs. Assess data sensitivity and applicable processing requirements before sending requests.
 
-## 7. 变更、终止与联系
+## 7. Changes, termination and contact
 
-重要规则变更会通过站内公告或相关页面说明。你可以停止使用服务，撤销密钥，并通过管理员提供的联系渠道申请处理账户相关事项。反馈问题时，请只提供必要信息，不要发送完整密钥、密码或无关个人资料。关于服务的最新说明以本站正式公布内容为准。
+We announce significant rule changes on the site or relevant pages. You may stop using the service, revoke keys and contact the administrator through the provided channel for account requests. Share only necessary details. Never send complete keys, passwords or unrelated personal information. Refer to the latest official notices on this site for current service information.

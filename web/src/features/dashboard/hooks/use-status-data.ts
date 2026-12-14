@@ -16,7 +16,10 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import { useTranslation } from 'react-i18next'
+
 import { useStatus } from '@/hooks/use-status'
+import { localizeSiteItems } from '@/i18n/site-content'
 
 import type { AnnouncementItem, ApiInfoItem, FAQItem } from '../types'
 
@@ -31,7 +34,8 @@ export function useStatusData<T = unknown>(
   const enabled = status ? status[enabledKey] !== false : false
   const items = (enabled ? status?.[dataKey] || [] : []) as T[]
 
-  return { items, loading }
+  const { t, i18n } = useTranslation()
+  return { items: localizeSiteItems(items, t, i18n.language), loading }
 }
 
 /**
