@@ -13,4 +13,4 @@ subprocess.run([
     '-f', 'publish=' + str(args.push).lower(),
 ], check=True)
 print('Build: https://github.com/btcfoxman/newapi-si-docs/actions')
-print('Publication: ' + ('https://docs.newapi.si' if args.push else 'validated artifact only'))
+print('Publication: ' + ('https://docs.iapi.si' if args.push else 'validated artifact only'))
