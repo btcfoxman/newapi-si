@@ -7,6 +7,11 @@ base=/data/docker/newapi-si
 release=$base/releases/$commit
 [[ $(readlink -f "$base") == "$base" && $(readlink -f "$release") == "$release" ]] || exit 2
 test -s "$base/.env"
+# The release snapshot and rollback below cover this local database only.
+grep -Eq '^SQL_DSN=postgresql://newapi:[0-9a-f]{64}@postgres:5432/newapi\?sslmode=disable$' "$base/.env"
+test "$(grep -c '^SQL_DSN=' "$base/.env")" = 1
+unset SQL_DSN
+umask 077
 test "$(cat "$release/SOURCE_COMMIT")" = "$commit"
 cd "$release"
 registry=ghcr.io
@@ -73,8 +78,11 @@ if docker container inspect newapi-si >/dev/null 2>&1; then
     [[ $previous_registry == ghcr.io || $previous_registry == ccr.ccs.tencentyun.com ]] || exit 2
     printf '%s\n' "$previous_registry" > .current-registry
     install -d -m 700 "$backup"
+    docker exec newapi-si-postgres pg_isready -U newapi -d newapi
     IMAGE_REGISTRY=$previous_registry IMAGE_TAG=$previous docker compose stop newapi-si
-    if ! tar -czf "$backup/state.tar.gz" .env docker-compose.yml .current-release .current-image-id .current-registry data; then
+    if ! docker exec newapi-si-postgres pg_dump -U newapi -Fc newapi > "$backup/newapi.dump" ||
+       ! docker exec -i newapi-si-postgres pg_restore --list < "$backup/newapi.dump" >/dev/null ||
+       ! tar -czf "$backup/state.tar.gz" .env docker-compose.yml postgres-compose.yml .current-release .current-image-id .current-registry data; then
         IMAGE_REGISTRY=$previous_registry IMAGE_TAG=$previous docker compose up -d --no-build --pull never --wait --wait-timeout 180 newapi-si
         exit 1
     fi
@@ -86,6 +94,7 @@ rollback() {
     echo 'Activation failed; preserving logs and restoring the prior release.' >&2
     docker compose stop newapi-si || true
     if [[ -n $previous ]]; then
+        bash "$release/restore-postgres.sh" newapi "$backup/newapi.dump"
         if [[ -d data ]]; then mv data "$backup/failed-data"; fi
         tar -xzf "$backup/state.tar.gz" -C "$base"
         IMAGE_REGISTRY=$previous_registry IMAGE_TAG=$previous docker compose up -d --no-build --pull never --wait --wait-timeout 180 newapi-si
@@ -97,6 +106,8 @@ install -m 644 "$release/docker-compose.yml" docker-compose.yml
 docker compose up -d --no-build --pull never --wait --wait-timeout 180 newapi-si
 curl -q --noproxy '*' --fail --silent --show-error --max-time 10 http://127.0.0.1:3010/api/status |
     python3 -c 'import json,sys; assert json.load(sys.stdin)["success"] is True'
+docker exec newapi-si-postgres psql -X -U newapi -d newapi -Atc \
+    "SELECT EXISTS (SELECT FROM pg_stat_activity WHERE datname='newapi' AND usename='newapi' AND client_addr IS NOT NULL)" | grep -qx t
 printf '%s\n' "$commit" > .current-release
 printf '%s\n' "$expected_id" > .current-image-id
 printf '%s\n' "$registry" > .current-registry

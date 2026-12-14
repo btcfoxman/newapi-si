@@ -1,4 +1,4 @@
-# NewAPIs site settings
+# IAPI site settings
 
 `options.json` is the public, non-secret settings snapshot applied through the administrator options API. It covers the old site's operations, dashboard, system and other settings with names and routes adapted for the new upstream version. It does not import users, balances, model channels, model prices, payment credentials or compliance attestations.
 
@@ -6,7 +6,7 @@ The HTML and Markdown files are editable content sources. Replace `{{LOGO_DATA_U
 
 Apply options through `PUT /api/option/` with an authenticated root administrator; do not modify the database directly. Keep SMTP credentials and any private option backups outside this public repository. Normal releases preserve the database and do not overwrite later administrator edits with this snapshot.
 
-Transactional mail uses the verified Resend domain `newapi.si` and the sender `NewAPIs <no-reply@newapi.si>`. The live SMTP configuration follows [Resend's SMTP settings](https://resend.com/docs/send-with-smtp): `smtp.resend.com:465` with TLS certificate verification, username `resend`, and a sending-only API key stored in the application's private settings. Domain verification and server-side SMTP authentication have been checked; this setup check does not send an email.
+Transactional mail uses the verified Resend domain `newapi.si` and the sender `IAPI <no-reply@newapi.si>`. The live SMTP configuration follows [Resend's SMTP settings](https://resend.com/docs/send-with-smtp): `smtp.resend.com:465` with TLS certificate verification, username `resend`, and a sending-only API key stored in the application's private settings. Domain verification and server-side SMTP authentication have been checked; this setup check does not send an email.
 
 Use `https://iapi.si` for website navigation and `ServerAddress`. Use `https://api.iapi.si` for `TaskPublicAddress` and `https://api.iapi.si/v1` for API clients. Keep redirect aliases out of the session trust list.
 

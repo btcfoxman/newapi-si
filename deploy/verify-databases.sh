@@ -8,7 +8,14 @@ image=ghcr.io/btcfoxman/newapi-si:$IMAGE_TAG
 mysql_password=$(openssl rand -hex 32)
 echo "::add-mask::$mysql_password"
 printf 'SESSION_SECRET=%s\n' "$(openssl rand -hex 32)" > .env
-docker compose -f postgres-compose.yml pull postgres
+mysql_image=mysql:8.4@sha256:32e5836cf9530d670b55a27114f647c7d6bca27efacb87b47f83b41e7362c378
+for dependency in "$(docker compose -f postgres-compose.yml config --images)" "$mysql_image"; do
+    for attempt in 1 2 3; do
+        if timeout 120 docker pull -q "$dependency"; then break; fi
+        sleep "$((attempt * 3))"
+    done
+    docker image inspect "$dependency" > /dev/null
+done
 bash init-postgres.sh
 cat .secrets/postgres.env >> .env
 docker compose config --quiet
@@ -25,7 +32,7 @@ pg=(docker exec -i newapi-si-postgres)
 docker network create ci-databases
 docker run -d --name ci-mysql --network ci-databases -e MYSQL_DATABASE=newapi \
     -e MYSQL_ROOT_PASSWORD="$mysql_password" -e MYSQL_USER=newapi -e MYSQL_PASSWORD="$mysql_password" \
-    mysql:8.4@sha256:32e5836cf9530d670b55a27114f647c7d6bca27efacb87b47f83b41e7362c378
+    "$mysql_image"
 for engine in sqlite mysql; do
     dsn=local
     if [[ $engine == mysql ]]; then
@@ -47,13 +54,25 @@ for engine in sqlite mysql; do
     docker stop "ci-$engine-app"
 done
 docker cp ci-sqlite-app:/data/. ../sqlite-source
+python3 - <<'PY'
+import sqlite3
+with sqlite3.connect("../sqlite-source/source.db") as db:
+    db.execute("UPDATE sqlite_sequence SET seq=100 WHERE name='users'")
+    db.execute("INSERT INTO tokens (user_id, key, name, deleted_at) VALUES (1, 'ci-deleted', 'archived', '2026-12-03 11:32:26.663872813+08:00')")
+PY
 python3 import-sqlite.py ../sqlite-source/source.db rehearsal
 export SQL_DSN="$(sed 's/^SQL_DSN=//;s@/newapi?@/rehearsal?@' .secrets/postgres.env)"
 for run in 1 2; do
     docker compose up -d --no-build --pull never --wait --wait-timeout 120
     curl -fsS "$url" | jq -e '.success and .data.status'
     test "$("${pg[@]}" psql -U newapi -d rehearsal -Atc "SELECT count(*) FROM users WHERE username='ciadmin' AND role=100")" = 1
+    test "$("${pg[@]}" psql -U newapi -d rehearsal -Atc "SELECT count(*) FROM tokens WHERE name='archived' AND deleted_at='2026-12-03 03:32:26.663873+00'")" = 1
+    test "$("${pg[@]}" psql -U newapi -d rehearsal -Atc "SELECT last_value >= 100 FROM users_id_seq")" = t
     docker compose stop newapi-si
+    if [[ $run == 1 ]]; then
+        "${pg[@]}" pg_dump -U newapi -Fc rehearsal > ../rehearsal.dump
+        bash restore-postgres.sh rehearsal ../rehearsal.dump
+    fi
 done
 unset SQL_DSN
 docker compose up -d --no-build --pull never --wait --wait-timeout 120

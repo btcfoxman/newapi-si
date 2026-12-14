@@ -1,8 +1,8 @@
-# NewAPIs 隐私政策
+# IAPI 隐私政策
 
 更新日期：2026 年 12 月 3 日
 
-本政策说明 NewAPIs 在 iapi.si 和 api.iapi.si 提供网站、控制台与 API 服务时的数据处理方式。
+本政策说明 IAPI 在 iapi.si 和 api.iapi.si 提供网站、控制台与 API 服务时的数据处理方式。
 
 ## 1. 可能处理的信息
 

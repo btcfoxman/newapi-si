@@ -5,6 +5,7 @@ import re
 import sqlite3
 import subprocess
 import sys
+from datetime import datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 
@@ -46,6 +47,15 @@ def normalized(value, kind):
         return str(value) in ("true", "1")
     if kind in ("real", "double precision", "numeric"):
         return Decimal(str(value))
+    if kind == "timestamp with time zone":
+        # SQLite stores Go's sub-microsecond digits. PostgreSQL rounds to
+        # microseconds and renders the same instant in the session time zone.
+        instant = datetime.fromisoformat(value)
+        fraction = re.search(r"\.(\d+)", value)
+        if fraction:
+            micros = round(Decimal("0." + fraction[1]) * 1_000_000)
+            instant = instant.replace(microsecond=0) + timedelta(microseconds=micros)
+        return instant
     if kind == "bytea" and isinstance(value, bytes):
         return r"\x" + value.hex()
     if kind in ("json", "jsonb"):

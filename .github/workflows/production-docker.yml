@@ -87,7 +87,11 @@ jobs:
           openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=api.iapi.si \
             -keyout "$certs/privkey.pem" -out "$certs/fullchain.pem" 2>/dev/null
           image=$(docker compose -f deploy/ingress-compose.yml config --format json | jq -er '.services.nginx.image')
-          docker run --rm \
+          for attempt in 1 2 3; do
+            if timeout 90 docker pull -q "$image"; then break; fi
+            sleep "$((attempt * 3))"
+          done
+          docker run --rm --pull never \
             -v "$PWD/deploy/nginx-tunnel.conf:/etc/nginx/newapi-si/nginx.conf:ro" \
             -v "$certs:/data/docker/newapi-si/ssl:ro" \
             "$image" nginx -c /etc/nginx/newapi-si/nginx.conf -t
@@ -196,14 +200,14 @@ jobs:
           cd release
           sha256sum -c SHA256SUMS
           cd ..
-          cp deploy/docker-compose.yml deploy/activate.sh release/
+          cp deploy/docker-compose.yml deploy/activate.sh deploy/restore-postgres.sh release/
           target="$DEPLOY_USER@$DEPLOY_HOST"
           release_path="$DEPLOY_PATH/releases/$GITHUB_SHA"
           ssh_args=(-i "$HOME/.ssh/deploy" -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=15)
           ssh "${ssh_args[@]}" -p "$DEPLOY_PORT" "$target" "mkdir -p '$release_path'"
           if test -s release/IMAGE_REFERENCE; then
             scp "${ssh_args[@]}" -P "$DEPLOY_PORT" release/IMAGE_REFERENCE release/IMAGE_ID \
-              release/SOURCE_COMMIT release/docker-compose.yml release/activate.sh "$target:$release_path/"
+              release/SOURCE_COMMIT release/docker-compose.yml release/activate.sh release/restore-postgres.sh "$target:$release_path/"
           else
             timeout 12m scp "${ssh_args[@]}" -P "$DEPLOY_PORT" release/* "$target:$release_path/"
           fi
@@ -263,7 +267,7 @@ jobs:
               for path in ('/', '/sign-in?redirect=%2Fdashboard%2Foverview', '/api/status'):
                   try:
                       request = urllib.request.Request('https://' + host + path,
-                          headers={'User-Agent': 'NewAPIs-Deployment-Health/1.0'})
+                          headers={'User-Agent': 'IAPI-Deployment-Health/1.0'})
                       opener.open(request, timeout=20)
                       raise AssertionError('Missing redirect for ' + host + path)
                   except urllib.error.HTTPError as response:

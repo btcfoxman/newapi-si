@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Dispatch the independent NewAPIs docs build on GitHub Actions."""
+"""Dispatch the independent IAPI docs build on GitHub Actions."""
 import argparse
 import subprocess
 
