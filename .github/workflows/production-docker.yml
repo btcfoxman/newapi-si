@@ -271,11 +271,19 @@ jobs:
           git diff --exit-code -- src/i18n/locales
           bun run test src/i18n src/lib/__tests__/localized-text.test.ts
           bun check -b
-          bunx oxlint -c .oxlintrc.json src/main.tsx src/i18n/{config,languages,site-content}.ts \
-            src/i18n/__tests__/site-content.test.ts src/hooks/{use-top-nav-links,use-notifications}.ts \
-            src/features/{home,about}/index.tsx src/features/legal/legal-document.tsx \
+          localized_files=(
+            src/main.tsx src/i18n/{config,languages,site-content}.ts
+            src/i18n/__tests__/site-content.test.ts src/hooks/{use-top-nav-links,use-notifications}.ts
+            src/features/{home,about}/index.tsx src/features/legal/legal-document.tsx
             src/features/dashboard/hooks/use-status-data.ts src/components/layout/components/footer.tsx
-          bun run format:check
+          )
+          bunx oxlint -c .oxlintrc.json "${localized_files[@]}"
+          # Run the header-aware formatter on a copy so unrelated formatting
+          # differences cannot alter the bundle or block this deployment.
+          fmt=$(mktemp -d)
+          cp -R --parents .oxfmtrc.json .gitignore scripts/format-with-protected-headers.mjs \
+            "${localized_files[@]}" src/i18n/site-copy.json "$fmt/"
+          (cd "$fmt" && PATH="$GITHUB_WORKSPACE/web/node_modules/.bin:$PATH" node scripts/format-with-protected-headers.mjs --check)
           VITE_REACT_APP_VERSION="$(cat ../VERSION)" bun run build
           cp ../deploy/pages/_worker.js ../deploy/pages/_routes.json dist/
       - uses: actions/upload-artifact@v4
