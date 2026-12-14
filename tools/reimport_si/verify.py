@@ -1,5 +1,4 @@
 """Exercise a disposable gateway in GitHub Actions without real upstream requests."""
-import json
 import os
 import secrets
 import tempfile
@@ -59,7 +58,10 @@ def verify():
         assert imp.usd("0.00001", imp.MARKUP, "6.8") == 0.001
         assert imp.usd("0.36", imp.MARKUP, "6.8") == 0.064
         verify_alias_pricing()
-        presets = json.loads(os.environ["VIDEO_MODELS"])
+        separate = {"wan-3.0", "wan-3.0-prime", "happyhorse-1.1", "hailuo-2.3", "muse-video",
+                    "vidu-q4", "grok-imagine-video-1.5-preview"}
+        presets = [r["model_name"] for r in plan["catalog"]["data"]
+                   if r["tags"] == "Video" and r["model_name"] not in separate]
         inventory["image_routes"] = [r["model_name"] for r in plan["catalog"]["data"] if r["tags"] == "Image"]
         for source in ("flow", "leo_routes", "lingya_routes"):
             inventory[source] = presets
