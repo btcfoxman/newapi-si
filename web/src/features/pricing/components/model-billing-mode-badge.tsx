@@ -47,7 +47,7 @@ export function ModelBillingModeBadge(props: ModelBillingModeBadgeProps) {
   return (
     <>
       {props.model.available === false && (
-        <StatusBadge label={t('Unavailable')} variant='warning' copyable={false} size='sm' />
+        <StatusBadge label={t('Not available')} variant='warning' copyable={false} size='sm' />
       )}
       <StatusBadge
         label={label}

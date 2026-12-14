@@ -276,8 +276,8 @@ jobs:
           bun run i18n:sync
           git diff --exit-code -- src/i18n/locales
           bun run test src/i18n src/lib/__tests__/localized-text.test.ts src/features/pricing/__tests__/{model-cards.test.tsx,sorting.test.ts}
-          bunx oxlint -c .oxlintrc.json src/features/pricing/{api,index,types}.ts* \
-            src/features/pricing/components/{model-billing-mode-badge,model-card,model-details,model-details-api,model-price-cell}.tsx \
+          bunx oxlint -c .oxlintrc.json src/features/pricing/{api,constants,index,types}.ts* \
+            src/features/pricing/components/{model-billing-mode-badge,model-card,model-details,model-details-api,model-price-cell,pricing-sidebar}.tsx \
             src/features/pricing/{hooks/use-pricing-data,lib/billing-mode,lib/filters,lib/price}.ts \
             src/features/pricing/__tests__/model-cards.test.tsx
           bun check -b

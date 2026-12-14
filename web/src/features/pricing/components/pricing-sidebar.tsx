@@ -186,6 +186,7 @@ export const PricingSidebar = memo(function PricingSidebar(
       count: props.models.length,
     },
     ...props.vendors
+      .filter((vendor, index, all) => all.findIndex((v) => v.name === vendor.name) === index)
       .map((vendor) => ({
         value: vendor.name,
         label: vendor.name,
@@ -249,13 +250,13 @@ export const PricingSidebar = memo(function PricingSidebar(
       label: endpointTypeLabels[ENDPOINT_TYPES.ALL],
       count: props.models.length,
     },
-    ...Object.entries(endpointTypeLabels)
-      .filter(([value]) => value !== ENDPOINT_TYPES.ALL)
-      .map(([value, label]) => ({
-        value,
-        label,
-        count: counts.endpoints.get(value) ?? 0,
-      })),
+    ...Array.from(counts.endpoints, ([value, count]) => ({
+      value,
+      label: Object.hasOwn(endpointTypeLabels, value)
+        ? endpointTypeLabels[value as keyof typeof endpointTypeLabels]
+        : value,
+      count,
+    })),
   ]
 
   return (

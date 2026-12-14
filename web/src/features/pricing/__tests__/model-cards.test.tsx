@@ -106,7 +106,7 @@ describe('model cards', () => {
       />
     )
     expect(screen.getByText(/\$0.052941/)).toHaveTextContent(/\$0.052941\s*\/\s*second/)
-    expect(screen.getByText('Unavailable')).toBeInTheDocument()
+    expect(screen.getByText('Not available')).toBeInTheDocument()
     expect(screen.getByText('Per Second')).toBeInTheDocument()
   })
 

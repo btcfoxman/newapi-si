@@ -769,7 +769,7 @@ export function ModelDetailsApi(props: {
 }) {
   const { t } = useTranslation()
   if (props.model.available === false) {
-    return <p className='text-muted-foreground text-sm'>{t('Unavailable')}</p>
+    return <p className='text-muted-foreground text-sm'>{t('Not available')}</p>
   }
   return (
     <div className='space-y-6'>
