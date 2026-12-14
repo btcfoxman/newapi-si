@@ -1,12 +1,13 @@
-# newapi.si deployment
+# iapi.si deployment
 
 This repository mirrors QuantumNous/new-api main, including upstream history and attribution. Only the main branch is published. Site deployment files are maintained separately under `deploy/`.
 
-- Frontend: the existing Cloudflare Pages project `si-newapi`, serving `www.newapi.si`. Every `newapi.si` request receives a permanent 308 redirect to `https://www.newapi.si`, preserving its path and query before assets or API requests are served. Pages routes must include `/*` so login pages cannot bypass this redirect.
-- API DNS: `api.newapi.si` is a proxied CNAME to the dedicated Cloudflare Tunnel. It no longer points at the old `api.kuaxixing.com` server.
+- Cloudflare Pages serves `https://iapi.si` from `si-iapi`. The same worker runs on `si-newapi`. The worker redirects `www.iapi.si`, `newapi.si` and `www.newapi.si` to the HTTPS canonical origin with 308, keeping the original path and query. Keep Pages routes on `/*` so assets, login and API paths all pass through the worker.
+- Keep the existing proxied DNS records for `overseasapi.com` and `www.overseasapi.com`. Use a Cloudflare Single Redirect matching only `http.host in {"overseasapi.com" "www.overseasapi.com"}` with dynamic target `concat("https://iapi.si", http.request.uri.path)`, status 308 and query preservation enabled. The worker also handles both aliases if later bound to Pages.
+- API DNS uses a proxied CNAME for `api.iapi.si` pointing to the dedicated `iapi-si` Cloudflare Tunnel.
 - Backend: `/data/docker/newapi-si`, container `newapi-si`, loopback port `3010`, isolated SQLite database in `data/new-api.db`.
-- Ingress: `newapi-si-tunnel` connects outbound to Cloudflare and verifies the certificate of `https://127.0.0.1:8444` with origin server name `api.newapi.si`. The separate `newapi-si-nginx` container listens only on that loopback address. The server's existing Xray listener on public port 443 is unchanged.
-- The upstream frontend makes same-origin requests. The Pages worker forwards backend paths to `https://api.newapi.si`, preserving cookies, authorization, Origin, and streaming responses.
+- Ingress: `newapi-si-tunnel` connects outbound to Cloudflare and verifies the certificate of `https://127.0.0.1:8444` with origin server name `api.iapi.si`. The separate `newapi-si-nginx` container listens only on that loopback address.
+- The upstream frontend makes same-origin requests. The Pages worker forwards backend paths to `https://api.iapi.si`, preserving cookies, authorization, Origin, and streaming responses.
 
 ## Build and release
 
@@ -18,26 +19,30 @@ The upstream `.github/dependabot.yml` has been removed to disable scheduled depe
 
 For frontend-only changes, run `gh workflow run production-docker.yml --repo btcfoxman/newapi-si -f deploy_scope=pages`. The GitHub runner validates and builds the frontend, publishes Pages, and checks the public endpoints without rebuilding or restarting the backend.
 
-The canonical redirect uses a fixed HTTPS destination and never issues an apex session cookie. Its focused regression checks cover paths, query strings, POST redirects, frontend routing, and the existing authenticated streaming proxy. Session handling follows the applicable HTTPS and restricted cookie-scope guidance in the [OWASP Authentication Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html) and [Session Management Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html); this deployment change does not constitute a full ASVS audit.
+The canonical redirect uses a fixed HTTPS destination and never issues a session cookie on an alias. Its focused regression checks cover paths, query strings, POST redirects, frontend routing, and the existing authenticated streaming proxy. Session handling follows the applicable HTTPS and restricted cookie-scope guidance in the [OWASP Authentication Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html) and [Session Management Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html); this deployment change does not constitute a full ASVS audit.
 
 With `REGISTRY_TARGET=tcr`, the runner additionally publishes the validated image to `ccr.ccs.tencentyun.com/btcfoxman/newapi-si`. Only small release metadata and deployment scripts travel over SSH. The server pulls the exact registry digest with a three-minute timeout and checks its image content ID. Configure repository secrets `TCR_REGISTRY`, `TCR_NAMESPACE`, `TCR_REPOSITORY`, `TCR_USERNAME`, and `TCR_PASSWORD`; the server uses its existing Docker registry login.
 
 The CI archive remains available as an alternate transfer path, with SHA-256, source commit, Docker tag and image content ID validation. `activate.sh` accepts the verified config digest returned by classic Docker or the verified manifest digest returned by Docker's containerd image store. It contains no build or dependency installation commands. It stops only `newapi-si`, saves a consistent database/configuration snapshot, and automatically restores that snapshot and the previous image if startup fails. `.current-release`, `.current-registry`, and `.current-image-id` record the active version outside application `.env`.
 
-Required Pages settings: repository secrets `CF_API_TOKEN`, `CF_ACCOUNT_ID`; repository variable `CF_PAGES_PROJECT=si-newapi`. The token needs Cloudflare Pages Edit in the target account. DNS changes separately require Zone Read and DNS Edit for `newapi.si`.
+Set the repository secrets `CF_API_TOKEN` and `CF_ACCOUNT_ID` with Pages Edit access to both projects. Use `CF_PAGES_PROJECT=si-iapi` and `CF_REDIRECT_PAGES_PROJECT=si-newapi`. The canonical site must pass its status check before the original project is published. DNS, tunnel and redirect rules are managed separately in Cloudflare.
 
 SSH deployment uses `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY`, `DEPLOY_PORT`, `DEPLOY_PATH`, and `DEPLOY_SERVICE`. `DEPLOY_KNOWN_HOSTS` pins the server's verified SSH host keys. Bootstrap the dedicated key account with `bootstrap-account.sh`. This account has administrative sudo privileges for Docker, Nginx and certificate management.
 
-## Initial deployment order
+## Server migration
+
+Use `deploy_scope=prepare` on the release branch to build and validate both artifacts without deploying them. Check the new host key and ports before changing the SSH secrets. Keep the existing deployment and its release metadata available for rollback. Stop writes on the previous server before transferring the final SQLite data directory and private environment over SSH. Verify the archive checksum and database integrity before starting the new instance. Never run two writable copies.
+
+Read back live options through the authenticated admin API and change only the website and API addresses. Preview the Passkey RP change before applying it. Keep the documentation and SMTP domains unchanged. Verify setup, certificate validation and API health before publishing the canonical frontend and enabling the redirects. If returning to the previous server after writes have resumed, reconcile those writes first.
+
+## Initial deployment order for a fresh instance
 
 1. Confirm SSH access and free loopback ports 3010, 8444 and 20241. Keep existing application/proxy listeners unchanged.
 2. Create a private `.env` containing a newly generated `SESSION_SECRET`; never commit it. Copy `docker-compose.yml` to the deployment directory. Do not reuse another instance's database or session secret.
-3. Pull the validated CI image by its immutable Tencent registry digest, or transfer the verified archive over SSH. Measure direct and the server's configured 10809 proxy route when available, use the faster available route, and bound retries. Never assume the workstation's proxy address is usable from the server. The new server had no 10809 listener; its direct Tencent registry image pull completed in under ten seconds.
+3. Pull the validated CI image by its immutable Tencent registry digest, or transfer the verified archive over SSH. Measure direct and the server's configured 10809 proxy route when available, use the faster available route, and bound retries. Never assume the workstation's proxy address is usable from the server.
 4. Run with an explicit immutable image tag: `IMAGE_TAG=<full-commit-sha> docker compose up -d --no-build`. Initialize the administrator over loopback before exposing setup to the internet; store the generated credentials outside Git.
 5. Provision the isolated ingress described below, verify its origin certificate and four tunnel connections, then switch the API CNAME to the tunnel. Issue/renew the origin certificate through its public ACME webroot and enable the renewal timer.
-6. Verify API HTTPS, publish the exact CI Pages artifact, and check both frontend domains, login, and API authentication.
-
-This is an empty independent station. No users, balances, tokens, or provider channels are imported. Real model generation requires configuring a provider channel afterward.
+6. Verify API HTTPS, publish the exact CI Pages artifact, and check all website aliases, login, and API authentication.
 
 Public NewAPIs branding, content and configuration are documented under `site-settings/`. They are persisted in the application's independent database, not overwritten by normal releases. Private mail credentials and configuration backups are excluded from Git.
 
@@ -47,7 +52,7 @@ Public NewAPIs branding, content and configuration are documented under `site-se
 
 Store the connector token in `.secrets/tunnel-token`, mode `0400`, owned by UID/GID `65532`. The parent directory is root-only. The token is mounted as a file, not placed in command arguments, application `.env`, CI logs, or Git. The connector's readiness endpoint is bound to `127.0.0.1:20241`.
 
-The remotely managed tunnel has one ingress rule: hostname `api.newapi.si`, service `https://127.0.0.1:8444`, `originServerName=api.newapi.si`, `httpHostHeader=api.newapi.si`, and `noTLSVerify=false`. Its catch-all returns 404. Creating/configuring it requires Cloudflare Tunnel Write; running it needs only its dedicated connector token. The API DNS record points to `<tunnel-id>.cfargotunnel.com` with proxying enabled.
+The remotely managed tunnel has one ingress rule: hostname `api.iapi.si`, service `https://127.0.0.1:8444`, `originServerName=api.iapi.si`, `httpHostHeader=api.iapi.si`, and `noTLSVerify=false`. Its catch-all returns 404. Creating/configuring it requires Cloudflare Tunnel Write; running it needs only its dedicated connector token. The API DNS record points to `<tunnel-id>.cfargotunnel.com` with proxying enabled.
 
 Start ingress with `docker compose -f ingress-compose.yml up -d --no-build --pull never` after pulling the pinned images. Application releases do not restart the ingress containers. For later Nginx configuration changes, validate and reload with `docker exec newapi-si-nginx nginx -c /etc/nginx/newapi-si/nginx.conf -t` and the corresponding `-s reload` command.
 
