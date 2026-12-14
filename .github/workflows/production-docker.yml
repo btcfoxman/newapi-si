@@ -9,8 +9,12 @@ on:
       deploy_scope:
         description: 'Release the full application, publish Pages only, prepare artifacts or publish the BEpusdt image'
         type: choice
-        options: [full, pages, prepare, bepusdt]
+        options: [full, pages, prepare, bepusdt, transfer_gateway]
         default: full
+      gateway_run:
+        description: Successful BEpusdt workflow run ID for transfer_gateway
+        type: string
+        required: false
 
 permissions:
   contents: read
@@ -21,6 +25,53 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  transfer_gateway:
+    if: inputs.deploy_scope == 'transfer_gateway' && vars.BACKEND_DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    timeout-minutes: 10
+    env:
+      DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+      DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+      DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
+      DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+      RELEASE_RUN: ${{ inputs.gateway_run }}
+    steps:
+      - name: Resolve the successful main workflow and its payment artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ "$RELEASE_RUN" =~ ^[0-9]+$ ]]
+          sha=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RELEASE_RUN" | jq -er '
+            select(.conclusion=="success" and .head_branch=="main" and .event=="workflow_dispatch"
+              and .path==".github/workflows/production-docker.yml") | .head_sha')
+          [[ "$sha" =~ ^[a-f0-9]{40}$ ]]
+          gh run download "$RELEASE_RUN" -R "$GITHUB_REPOSITORY" -n "bepusdt-$sha" -D release
+          cd release
+          sha256sum -c SHA256SUMS
+          echo "GATEWAY_SHA=$sha" >> "$GITHUB_ENV"
+      - name: Stage the image without restarting services
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          test "$DEPLOY_PATH" = /data/docker/newapi-si
+          [[ "$DEPLOY_PORT" =~ ^[0-9]+$ ]]
+          install -d -m 700 "$HOME/.ssh"
+          printf '%s\n' "$DEPLOY_SSH_KEY" | tr -d '\r' > "$HOME/.ssh/deploy"
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" | tr -d '\r' > "$HOME/.ssh/known_hosts"
+          chmod 600 "$HOME/.ssh/deploy" "$HOME/.ssh/known_hosts"
+          target="$DEPLOY_USER@$DEPLOY_HOST"
+          path="$DEPLOY_PATH/releases/bepusdt-$GATEWAY_SHA"
+          args=(-i "$HOME/.ssh/deploy" -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=15)
+          ssh "${args[@]}" -p "$DEPLOY_PORT" "$target" "mkdir -p '$path'"
+          scp "${args[@]}" -P "$DEPLOY_PORT" release/bepusdt.tar.gz release/SHA256SUMS "$target:$path/"
+          ssh "${args[@]}" -p "$DEPLOY_PORT" "$target" "cd '$path' && sha256sum -c SHA256SUMS"
+
   bepusdt:
     if: inputs.deploy_scope == 'bepusdt'
     runs-on: ubuntu-latest
@@ -79,7 +130,7 @@ jobs:
           retention-days: 14
 
   image:
-    if: github.event_name != 'workflow_dispatch' || (inputs.deploy_scope != 'pages' && inputs.deploy_scope != 'bepusdt')
+    if: github.event_name != 'workflow_dispatch' || (inputs.deploy_scope != 'pages' && inputs.deploy_scope != 'bepusdt' && inputs.deploy_scope != 'transfer_gateway')
     runs-on: ubuntu-latest
     timeout-minutes: 50
     steps:
@@ -203,7 +254,7 @@ jobs:
           retention-days: 14
 
   frontend:
-    if: inputs.deploy_scope != 'bepusdt'
+    if: inputs.deploy_scope != 'bepusdt' && inputs.deploy_scope != 'transfer_gateway'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
