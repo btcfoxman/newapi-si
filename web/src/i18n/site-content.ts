@@ -27,11 +27,12 @@ const docs = 'https://docs.iapi.si'
 export function localizedDocsLink(url: string, language: string) {
   const code = normalizeInterfaceLanguage(language)
   if (code === 'en') return url
-  const locale = code === 'zhCN' ? 'cn' : code === 'zhTW' ? 'zh-tw' : code
-  if (url === docs || url === docs + '/') {
+  const locale =
+    ({ zhCN: 'cn', zhTW: 'zh-tw' } as Record<string, string>)[code] ?? code
+  if (url === docs || url === `${docs}/`) {
     return `${docs}/api-reference/${locale}/conventions`
   }
-  if (url === docs + '/en/quickstart') return `${docs}/${locale}/quickstart`
+  if (url === `${docs}/en/quickstart`) return `${docs}/${locale}/quickstart`
   return url
 }
 
@@ -53,7 +54,7 @@ export function localizeSiteContent(
             'aria-label="Footer navigation"',
             () => `aria-label="${t('Footer navigation')}"`
           )
-          .replace(
+          .replaceAll(
             /href="(https:\/\/docs\.iapi\.si(?:\/en\/quickstart)?)"/g,
             (_, url: string) => `href="${localizedDocsLink(url, language)}"`
           )
@@ -96,8 +97,9 @@ export function localizeSiteItems<T>(
         row[field] = t(text, { keySeparator: false })
       }
     }
-    if (typeof row.url === 'string')
+    if (typeof row.url === 'string') {
       row.url = localizedDocsLink(row.url, language)
+    }
     return row as T
   })
 }

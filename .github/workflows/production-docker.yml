@@ -271,7 +271,7 @@ jobs:
           git diff --exit-code -- src/i18n/locales
           bun run test src/i18n src/lib/__tests__/localized-text.test.ts
           bun check -b
-          bunx oxlint -c .oxlintrc.json src/i18n/{config,languages,site-content}.ts \
+          bunx oxlint -c .oxlintrc.json src/main.tsx src/i18n/{config,languages,site-content}.ts \
             src/i18n/__tests__/site-content.test.ts src/hooks/{use-top-nav-links,use-notifications}.ts \
             src/features/{home,about}/index.tsx src/features/legal/legal-document.tsx \
             src/features/dashboard/hooks/use-status-data.ts src/components/layout/components/footer.tsx
