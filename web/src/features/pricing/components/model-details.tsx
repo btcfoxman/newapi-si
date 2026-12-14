@@ -1400,8 +1400,29 @@ function ProviderGroupPricingSection(
       props.usdExchangeRate,
       props.groupRatio
     )
-  const renderFixedGroupPrice = (group: string) =>
-    formatFixedPrice(
+  const renderFixedGroupPrice = (group: string) => {
+    const rule = props.model.group_pricing_rule?.[group]
+    const prices = Object.entries(rule?.dimensions?.resolution_prices ?? {})
+    if (prices.length > 0) {
+      return (
+        <div className='space-y-1 text-[10px]'>
+          {prices.map(([resolution, price]) => (
+            <div key={resolution}>
+              <span className='text-muted-foreground me-2'>
+                {resolution.toUpperCase()}
+              </span>
+              {formatTaskUsageUnitPrice(price, {
+                tokenUnit: props.tokenUnit,
+                showRechargePrice,
+                priceRate: props.priceRate,
+                usdExchangeRate: props.usdExchangeRate,
+              })}
+            </div>
+          ))}
+        </div>
+      )
+    }
+    const price = formatFixedPrice(
       props.model,
       group,
       showRechargePrice,
@@ -1409,6 +1430,16 @@ function ProviderGroupPricingSection(
       props.usdExchangeRate,
       props.groupRatio
     )
+    if (rule?.reference_video?.mode !== 'same_output') return price
+    return (
+      <>
+        {price}
+        <div className='text-muted-foreground text-[10px]'>
+          {t('Reference Video')} · {price}/{t('s')}
+        </div>
+      </>
+    )
+  }
 
   return (
     <section>
