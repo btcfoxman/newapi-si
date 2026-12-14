@@ -18,18 +18,21 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { useStatus } from '@/hooks/use-status'
 import { requireServerSuccess } from '@/lib/server-error-message'
 
 import { getPricing } from '../api'
 
-export function usePricingData(enabled = true) {
+export function usePricingData(enabled = true, catalog = false) {
+  const { i18n } = useTranslation()
+  const language = catalog ? i18n.language || 'en' : undefined
   const { status } = useStatus()
 
   const { data, isLoading, error, refetch } = useQuery({
-    queryKey: ['pricing'],
-    queryFn: async () => requireServerSuccess(await getPricing()),
+    queryKey: ['pricing', language ?? 'active'],
+    queryFn: async () => requireServerSuccess(await getPricing(language)),
     staleTime: 5 * 60 * 1000,
     enabled,
   })

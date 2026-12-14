@@ -215,9 +215,10 @@ export function ModelPriceCell(props: {
         },
       ]
     } else {
+      const perSecond = model.group_pricing_rule?.default?.billing_mode === 'per_second'
       metrics = [
         {
-          label: t('Per-request'),
+          label: perSecond ? t('Per Second') : t('Per-request'),
           value: formatRequestPrice(
             model,
             options.showRechargePrice,
@@ -228,7 +229,7 @@ export function ModelPriceCell(props: {
           ),
         },
       ]
-      caption = `${currencyLabel} / ${t('request')}`
+      caption = `${currencyLabel} / ${perSecond ? t('second') : t('request')}`
     }
   }
   return (

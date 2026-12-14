@@ -454,6 +454,7 @@ function CodeSamplesSection(props: {
       (status?.data as Record<string, unknown> | undefined)?.server_address ??
       (status?.data as Record<string, unknown> | undefined)?.serverAddress
     if (candidate && typeof candidate === 'string') {
+      if (candidate === 'https://iapi.si') return 'https://api.iapi.si'
       return candidate.replace(/\/$/, '')
     }
     if (typeof window !== 'undefined') return window.location.origin
@@ -461,7 +462,7 @@ function CodeSamplesSection(props: {
   }, [status])
 
   const endpoints = useMemo(() => {
-    const types = props.model.supported_endpoint_types || []
+    const types = props.model.available_endpoint_types ?? props.model.supported_endpoint_types ?? []
     return types
       .map((type) => {
         const info = props.endpointMap[type] || {}
@@ -762,6 +763,10 @@ export function ModelDetailsApi(props: {
   model: PricingModel
   endpointMap: Record<string, { path?: string; method?: string }>
 }) {
+  const { t } = useTranslation()
+  if (props.model.available === false) {
+    return <p className='text-muted-foreground text-sm'>{t('Unavailable')}</p>
+  }
   return (
     <div className='space-y-6'>
       <CodeSamplesSection model={props.model} endpointMap={props.endpointMap} />

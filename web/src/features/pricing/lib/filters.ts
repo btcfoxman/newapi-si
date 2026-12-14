@@ -37,7 +37,7 @@ import {
 } from './dynamic-price'
 import { isTokenBasedModel } from './model-helpers'
 import { withBasePricing } from './plugin-pricing'
-import { calculateTokenPrice } from './price'
+import { calculateTokenPrice, requestUnitPrice } from './price'
 
 // ----------------------------------------------------------------------------
 // Filter Utilities
@@ -90,7 +90,9 @@ export function getModelQuotaType(
 ): Exclude<QuotaTypeOption, 'all'> | undefined {
   const model = withBasePricing(listedModel)
   // Task-usage models retain their own category.
-  if (hasTaskUsageSchema(model)) return QUOTA_TYPES.TASK
+  if (model.group_pricing_rule?.default?.billing_mode === 'per_second' || hasTaskUsageSchema(model)) {
+    return QUOTA_TYPES.TASK
+  }
 
   if (model.billing_mode === 'tiered_expr' && model.billing_expr) {
     const compiled = compileBillingExpression(model.billing_expr)
@@ -176,7 +178,8 @@ function getSortPrice(
         (entry) => entry.field === 'fixedPrice' || entry.field === 'modelPrice'
       )?.value
     }
-    return isTokenBasedModel(model) ? undefined : model.model_price
+    if (isTokenBasedModel(model) || model.model_price == null) return undefined
+    return requestUnitPrice(model)
   }
   if (summary) {
     const field = kind === 'input' ? 'inputPrice' : 'outputPrice'

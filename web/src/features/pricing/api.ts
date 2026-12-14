@@ -25,7 +25,8 @@ import type { PricingData } from './types'
 // ----------------------------------------------------------------------------
 
 // Get model pricing data
-export async function getPricing(): Promise<PricingData> {
-  const res = await api.get('/api/pricing')
+export async function getPricing(language?: string): Promise<PricingData> {
+  const params = language ? { lang: language } : { scope: 'active' }
+  const res = await api.get('/api/pricing', { params })
   return res.data
 }

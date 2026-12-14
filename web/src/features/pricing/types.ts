@@ -71,6 +71,16 @@ export type PricingModel = {
   model_ratio: number
   completion_ratio: number
   model_price?: number
+  available?: boolean
+  available_groups?: string[]
+  available_endpoint_types?: string[]
+  group_model_price?: Record<string, number>
+  group_pricing_rule?: Record<string, {
+    billing_mode: 'per_second' | 'per_call'
+    base_price: number
+    reference_video?: { mode: 'same_output'; max_seconds: number }
+    dimensions?: { mode: string; resolution_prices?: Record<string, number> }
+  }>
   cache_ratio?: number | null
   create_cache_ratio?: number | null
   image_ratio?: number | null

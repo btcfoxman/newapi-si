@@ -45,13 +45,18 @@ export function ModelBillingModeBadge(props: ModelBillingModeBadgeProps) {
   }
 
   return (
-    <StatusBadge
-      label={label}
-      variant={variant}
-      type={isCaption ? 'text' : undefined}
-      copyable={false}
-      size='sm'
-      className={cn(isCaption && 'text-xs font-normal', props.className)}
-    />
+    <>
+      {props.model.available === false && (
+        <StatusBadge label={t('Unavailable')} variant='warning' copyable={false} size='sm' />
+      )}
+      <StatusBadge
+        label={label}
+        variant={variant}
+        type={isCaption ? 'text' : undefined}
+        copyable={false}
+        size='sm'
+        className={cn(isCaption && 'text-xs font-normal', props.className)}
+      />
+    </>
   )
 }

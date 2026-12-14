@@ -53,7 +53,7 @@ export function Pricing() {
     isLoading,
     priceRate,
     usdExchangeRate,
-  } = usePricingData()
+  } = usePricingData(true, true)
 
   const {
     searchInput,

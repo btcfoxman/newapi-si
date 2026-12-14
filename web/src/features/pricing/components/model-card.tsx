@@ -262,7 +262,7 @@ export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
           )}
           <span className='text-muted-foreground text-xs font-normal'>
             {' '}
-            / {t('request')}
+            / {model.group_pricing_rule?.default?.billing_mode === 'per_second' ? t('second') : t('request')}
           </span>
         </span>
       </div>

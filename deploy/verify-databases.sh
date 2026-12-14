@@ -74,6 +74,31 @@ assert first.status_code == 200 and first.json()['message'] == 'error'
 limited = requests.post(payment, headers=headers, json=invalid, timeout=10)
 assert limited.status_code == 429 and int(limited.headers['Retry-After']) > 0
 print('Login and payment limits are independent, with payment authentication enforced.')
+
+# Verify the public catalog against the real option store without any upstream calls.
+import json
+catalog = {
+    'data': [{'model_name': 'video', 'description': 'Video model', 'quota_type': 1,
+              'model_price': 0.1, 'enable_groups': ['default', 'private'],
+              'group_model_price': {'default': 0.2, 'private': 0.01},
+              'group_pricing_rule': {'default': {'billing_mode': 'per_second'}, 'private': {}},
+              'supported_endpoint_types': ['openai-video']},
+             {'model_name': 'hidden', 'enable_groups': ['private']}],
+    'supported_endpoint': {'openai-video': {'path': '/v1/videos', 'method': 'POST'}},
+}
+for key, value in [('IAPICatalogLocale_zh', {'descriptions': {'video': '视频模型'}}),
+                   ('IAPIPublicCatalog', catalog)]:
+    assert requests.put(base + '/option/', headers=headers, timeout=10,
+                        json={'key': key, 'value': json.dumps(value)}).json()['success']
+for query, description in [('', 'Video model'), ('?lang=zhCN', '视频模型'), ('?lang=xx', 'Video model')]:
+    result = requests.get(base + '/pricing' + query, headers=headers, timeout=10).json()
+    assert len(result['data']) == 1, result
+    row = result['data'][0]
+    assert row['description'] == description and row['available'] is False
+    assert row['enable_groups'] == ['default'] and row['group_model_price'] == {'default': 0.2}
+    assert list(row['group_pricing_rule']) == ['default']
+assert not requests.get(base + '/pricing?scope=active', headers=headers, timeout=10).json()['data']
+print('Catalog locale, group visibility and routing isolation passed.')
 PY
     docker stop "ci-$engine-app"
 done

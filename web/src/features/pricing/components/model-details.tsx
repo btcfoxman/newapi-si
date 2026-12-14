@@ -850,12 +850,12 @@ function PriceSection(props: {
         <SectionTitle>{t('Base Price')}</SectionTitle>
         <div className='flex items-baseline justify-between'>
           <span className='text-muted-foreground text-sm'>
-            {t('Per request')}
+            {props.model.group_pricing_rule?.default?.billing_mode === 'per_second' ? t('Per Second') : t('Per request')}
           </span>
           <span className='text-foreground font-mono text-sm font-semibold tabular-nums'>
             {formatFixedPrice(
               props.model,
-              baseGroupKey,
+              props.model.group_model_price?.default != null ? 'default' : baseGroupKey,
               props.showRechargePrice,
               props.priceRate,
               props.usdExchangeRate,
@@ -1462,7 +1462,7 @@ function ProviderGroupPricingSection(
             : [
                 {
                   id: 'price',
-                  header: t('Price'),
+                  header: props.model.group_pricing_rule?.default?.billing_mode === 'per_second' ? t('Per Second') : t('Price'),
                   className: `${thClass} text-right`,
                   cellClassName: 'py-2.5 text-right font-mono',
                   cell: renderFixedGroupPrice,
@@ -1650,7 +1650,7 @@ export function ModelDetails() {
     isLoading,
     priceRate,
     usdExchangeRate,
-  } = usePricingData()
+  } = usePricingData(true, true)
 
   const tokenUnit: TokenUnit =
     search.tokenUnit === 'K' ? 'K' : DEFAULT_TOKEN_UNIT

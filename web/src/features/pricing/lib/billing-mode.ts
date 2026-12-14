@@ -23,6 +23,7 @@ import { withBasePricing } from './plugin-pricing'
 
 export type BillingModeLabelKey =
   | 'Per Request'
+  | 'Per Second'
   | 'Dynamic Pricing'
   | 'Token-based'
   | 'Task billing'
@@ -31,6 +32,9 @@ export function getBillingModeLabelKey(
   listedModel: PricingModel
 ): BillingModeLabelKey {
   const model = withBasePricing(listedModel)
+  if (model.group_pricing_rule?.default?.billing_mode === 'per_second') {
+    return 'Per Second'
+  }
   // Task-usage models badge as one business category; the metering unit
   // ($/1M token, $/credit, $/second) is already carried by the price line.
   if (hasTaskUsageSchema(model)) return 'Task billing'

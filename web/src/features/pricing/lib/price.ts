@@ -209,6 +209,25 @@ export function formatGroupPrice(
   })
 }
 
+// Explicit group prices already include that group's pricing rule. Only
+// groups without a rule inherit the base price multiplied by the group ratio.
+export function requestUnitPrice(
+  model: PricingModel,
+  group?: string,
+  ratios = model.group_ratio ?? {}
+): number {
+  if (!group || group === 'all') {
+    const enabled = model.enable_groups?.filter((g) => g !== 'all')
+    if (!enabled?.length) return model.model_price ?? 0
+    return Math.min(...enabled.map((g) => requestUnitPrice(model, g, ratios)))
+  }
+  return (
+    model.group_pricing_rule?.[group]?.base_price ??
+    model.group_model_price?.[group] ??
+    (model.model_price ?? 0) * getConfiguredGroupRatio(ratios, group)
+  )
+}
+
 /**
  * Format fixed price for pay-per-request models (with specific group)
  */
@@ -224,8 +243,7 @@ export function formatFixedPrice(
     return '-'
   }
 
-  const ratio = getConfiguredGroupRatio(groupRatio, group)
-  let priceInUSD = (model.model_price || 0) * ratio
+  let priceInUSD = requestUnitPrice(model, group, groupRatio)
 
   priceInUSD = applyRechargeRate(
     priceInUSD,
@@ -235,8 +253,8 @@ export function formatFixedPrice(
   )
 
   return formatBillingCurrencyFromUSD(priceInUSD, {
-    digitsLarge: 4,
-    digitsSmall: 4,
+    digitsLarge: model.group_model_price ? 6 : 4,
+    digitsSmall: model.group_model_price ? 6 : 4,
     abbreviate: false,
   })
 }
@@ -256,9 +274,7 @@ export function formatRequestPrice(
     return '-'
   }
 
-  const displayGroupRatio = getDisplayGroupRatio(model, selectedGroup)
-
-  let priceInUSD = (model.model_price || 0) * displayGroupRatio
+  let priceInUSD = requestUnitPrice(model, selectedGroup)
 
   priceInUSD = applyRechargeRate(
     priceInUSD,
@@ -269,8 +285,8 @@ export function formatRequestPrice(
 
   return formatBillingCurrencyFromUSD(priceInUSD, {
     showSymbol: showCurrencySymbol,
-    digitsLarge: 4,
-    digitsSmall: 4,
+    digitsLarge: model.group_model_price ? 6 : 4,
+    digitsSmall: model.group_model_price ? 6 : 4,
     abbreviate: false,
   })
 }

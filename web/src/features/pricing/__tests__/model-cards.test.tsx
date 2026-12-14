@@ -88,6 +88,29 @@ afterEach(() => {
 })
 
 describe('model cards', () => {
+  it('uses the explicit group price once and flags unavailable video routes', () => {
+    render(
+      <ModelCard
+        model={pricingModel({
+          quota_type: 1,
+          model_price: 0.03,
+          available: false,
+          group_model_price: { premium: 0.052941 },
+          group_pricing_rule: {
+            default: { billing_mode: 'per_second', base_price: 0.06 },
+            premium: { billing_mode: 'per_second', base_price: 0.052941 },
+          },
+        })}
+        onClick={vi.fn()}
+        selectedGroup='premium'
+      />
+    )
+    expect(screen.getByText(/\$0.052941/)).toHaveTextContent(/\$0.052941\s*\/\s*second/)
+    expect(screen.getByText('Unavailable')).toBeInTheDocument()
+    expect(screen.getByText('Per Second')).toBeInTheDocument()
+  })
+
+
   it('shows separate generic and image cache prices including a free image cache', () => {
     render(
       <CachedPriceCell
