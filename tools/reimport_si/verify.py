@@ -157,6 +157,8 @@ def verify():
         imp.apply(si, plan, keys, journal, imp.VIDEO_PLUGIN)
         verify_video_tasks(si)
         assert all(key not in journal.read_text() for key in keys.values())
+        videos = {r["model_name"] for r in plan["catalog"]["data"] if r["tags"] == "Video"}
+        assert videos & plan["routes"].keys() and videos - plan["routes"].keys()
         def prices(lang):
             response = requests.get(base + "/api/pricing", params={"lang": lang}, timeout=10)
             result = response.json()
@@ -164,6 +166,14 @@ def verify():
             assert result["auto_groups"] == ["default"] and result["group_ratio"] == {"default": 1}
             assert set(result["usable_group"]) == {"default"}
             assert all(m["enable_groups"] == ["default"] for m in result["data"])
+            endpoints = result["supported_endpoint"]
+            assert endpoints["openai-video"] == {"method": "POST", "path": "/v1/videos"}
+            assert not any(k.startswith(("seedance-", "vidu-", "kling-", "happyhorse-")) for k in endpoints)
+            for m in result["data"]:
+                if m["model_name"] in videos:
+                    expected = ["openai-video"] if m["model_name"] in plan["routes"] else []
+                    assert m["supported_endpoint_types"] == m["available_endpoint_types"] == expected
+                    assert "Ark" not in m["description"] and "DashScope" not in m["description"]
             return {m["model_name"]: m for m in result["data"]}
         rows = prices("en")
         assert len(rows) == 81 and "gpt-image-2.6" not in rows

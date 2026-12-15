@@ -156,6 +156,8 @@ def load_catalog(exchange, purchase_groups):
         merge_zcapi(row, entry, supplement["token_fields"], factor)
     for row in rows.values():
         supplement_copy(row, translations)
+        if row["tags"] == "Video" and row["supported_endpoint_types"] != ["openai-video"]:
+            raise ValueError("Unsupported public video protocol for " + row["model_name"])
         if not set(row["supported_endpoint_types"]) <= catalog["supported_endpoint"].keys():
             raise ValueError("Unknown endpoint")
     catalog["data"] = list(rows.values())
@@ -440,6 +442,11 @@ def prepare(si, inventory, keys, purchase_groups, *, consolidate=False):
     channels = si.all("/api/channel/")
     zcapi = discover_zcapi(keys)
     routes = plan_routes(catalog, inventory, zcapi)
+    # The square uses the advertised endpoints for cards, filters and details.
+    # Keep pending videos in the catalog without advertising a submission path.
+    for row in catalog["data"]:
+        if row["tags"] == "Video" and row["model_name"] not in routes:
+            row["supported_endpoint_types"] = []
     specs = channel_specs(catalog, routes)
     existing = {c["name"]: c for c in channels if c.get("remark") == OWNER}
     if len(existing) != sum(c.get("remark") == OWNER for c in channels):
@@ -663,8 +670,6 @@ def apply(si, plan, keys, journal, artifact=None):
             vendors[vendor["name"]] = added["id"]
         endpoints = row["supported_endpoint_types"]
         family = plan["routes"][name][0]
-        if row["tags"] == "Video":
-            endpoints = ["openai-video"]
         if family == "gpt":
             endpoints = ["openai"]
         meta = {"model_name": name, "status": 1, "name_rule": 0, "sync_official": 0,

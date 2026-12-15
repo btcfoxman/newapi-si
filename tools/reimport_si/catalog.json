@@ -57,8 +57,7 @@
         "default"
       ],
       "supported_endpoint_types": [
-        "openai-video",
-        "seedance-ark"
+        "openai-video"
       ]
     },
     {
@@ -89,8 +88,7 @@
         "default"
       ],
       "supported_endpoint_types": [
-        "openai-video",
-        "seedance-ark"
+        "openai-video"
       ]
     },
     {
@@ -160,8 +158,7 @@
         "default"
       ],
       "supported_endpoint_types": [
-        "openai-video",
-        "seedance-ark"
+        "openai-video"
       ]
     },
     {
@@ -271,7 +268,6 @@
         "default"
       ],
       "supported_endpoint_types": [
-        "seedance-ark",
         "openai-video"
       ]
     },
@@ -308,8 +304,7 @@
         "default"
       ],
       "supported_endpoint_types": [
-        "openai-video",
-        "seedance-ark"
+        "openai-video"
       ]
     },
     {
@@ -375,9 +370,7 @@
         "default"
       ],
       "supported_endpoint_types": [
-        "happyhorse-aliyun",
-        "openai-video",
-        "seedance-ark"
+        "openai-video"
       ]
     },
     {
@@ -448,7 +441,6 @@
         "default"
       ],
       "supported_endpoint_types": [
-        "happyhorse-aliyun",
         "openai-video"
       ]
     },
@@ -545,10 +537,7 @@
         "default"
       ],
       "supported_endpoint_types": [
-        "vidu-img2video",
-        "vidu-reference2video",
-        "openai-video",
-        "seedance-ark"
+        "openai-video"
       ]
     },
     {
@@ -580,8 +569,7 @@
         "default"
       ],
       "supported_endpoint_types": [
-        "openai-video",
-        "seedance-ark"
+        "openai-video"
       ]
     },
     {
@@ -686,9 +674,7 @@
         "default"
       ],
       "supported_endpoint_types": [
-        "happyhorse-aliyun",
-        "openai-video",
-        "seedance-ark"
+        "openai-video"
       ]
     },
     {
@@ -778,7 +764,6 @@
         "default"
       ],
       "supported_endpoint_types": [
-        "seedance-ark",
         "openai-video"
       ]
     },
@@ -815,8 +800,7 @@
         "default"
       ],
       "supported_endpoint_types": [
-        "openai-video",
-        "seedance-ark"
+        "openai-video"
       ]
     },
     {
@@ -852,8 +836,7 @@
         "default"
       ],
       "supported_endpoint_types": [
-        "openai-video",
-        "seedance-ark"
+        "openai-video"
       ]
     },
     {
@@ -889,8 +872,7 @@
         "default"
       ],
       "supported_endpoint_types": [
-        "openai-video",
-        "seedance-ark"
+        "openai-video"
       ]
     },
     {
@@ -1054,10 +1036,6 @@
         "default"
       ],
       "supported_endpoint_types": [
-        "seedance-ark",
-        "kling-image-to-video",
-        "kling-omni-video",
-        "kling-text-to-video",
         "openai-video"
       ]
     },
@@ -1089,15 +1067,12 @@
         "default"
       ],
       "supported_endpoint_types": [
-        "openai-video",
-        "seedance-ark",
-        "vidu-img2video",
-        "vidu-reference2video"
+        "openai-video"
       ]
     },
     {
       "model_name": "happywan-480p",
-      "description": "HappyWan creates 480p video lasting 4–45 seconds via OpenAI, Ark and DashScope. Provide text, first and last frames, up to 50 images, 10 videos and 10 audio clips (70 files total). Reference video is billed at the output rate.",
+      "description": "HappyWan creates 480p video lasting 4–45 seconds. Provide text, first and last frames, up to 50 images, 10 videos and 10 audio clips (70 files total). Reference video is billed at the output rate.",
       "icon": "Qwen.Color",
       "tags": "Video",
       "vendor_id": 8,
@@ -1129,9 +1104,7 @@
         "default"
       ],
       "supported_endpoint_types": [
-        "openai-video",
-        "seedance-ark",
-        "happyhorse-aliyun"
+        "openai-video"
       ]
     },
     {
@@ -1216,8 +1189,7 @@
         "default"
       ],
       "supported_endpoint_types": [
-        "openai-video",
-        "seedance-ark"
+        "openai-video"
       ]
     },
     {
@@ -1248,8 +1220,7 @@
         "default"
       ],
       "supported_endpoint_types": [
-        "openai-video",
-        "seedance-ark"
+        "openai-video"
       ]
     },
     {
@@ -1285,11 +1256,7 @@
         "default"
       ],
       "supported_endpoint_types": [
-        "kling-image-to-video",
-        "kling-omni-video",
-        "kling-text-to-video",
-        "openai-video",
-        "seedance-ark"
+        "openai-video"
       ]
     },
     {
@@ -1343,13 +1310,12 @@
         "default"
       ],
       "supported_endpoint_types": [
-        "openai-video",
-        "seedance-ark"
+        "openai-video"
       ]
     },
     {
       "model_name": "happywan",
-      "description": "HappyWan creates 720p video lasting 4–45 seconds via OpenAI, Ark and DashScope. Provide text, first and last frames, up to 50 images, 10 videos and 10 audio clips (70 files total). Reference video is billed at the output rate.",
+      "description": "HappyWan creates 720p video lasting 4–45 seconds. Provide text, first and last frames, up to 50 images, 10 videos and 10 audio clips (70 files total). Reference video is billed at the output rate.",
       "icon": "Qwen.Color",
       "tags": "Video",
       "vendor_id": 8,
@@ -1381,9 +1347,7 @@
         "default"
       ],
       "supported_endpoint_types": [
-        "openai-video",
-        "seedance-ark",
-        "happyhorse-aliyun"
+        "openai-video"
       ]
     },
     {
@@ -1435,9 +1399,7 @@
         "default"
       ],
       "supported_endpoint_types": [
-        "happyhorse-aliyun",
-        "openai-video",
-        "seedance-ark"
+        "openai-video"
       ]
     },
     {
@@ -1473,8 +1435,7 @@
         "default"
       ],
       "supported_endpoint_types": [
-        "openai-video",
-        "seedance-ark"
+        "openai-video"
       ]
     },
     {
@@ -1538,9 +1499,7 @@
         "default"
       ],
       "supported_endpoint_types": [
-        "happyhorse-aliyun",
-        "openai-video",
-        "seedance-ark"
+        "openai-video"
       ]
     },
     {
@@ -1573,7 +1532,7 @@
     },
     {
       "model_name": "happywan-1080p",
-      "description": "HappyWan creates 1080p video lasting 4–45 seconds via OpenAI, Ark and DashScope. Provide text, first and last frames, up to 50 images, 10 videos and 10 audio clips (70 files total). Reference video is billed at the output rate.",
+      "description": "HappyWan creates 1080p video lasting 4–45 seconds. Provide text, first and last frames, up to 50 images, 10 videos and 10 audio clips (70 files total). Reference video is billed at the output rate.",
       "icon": "Qwen.Color",
       "tags": "Video",
       "vendor_id": 8,
@@ -1605,9 +1564,7 @@
         "default"
       ],
       "supported_endpoint_types": [
-        "openai-video",
-        "seedance-ark",
-        "happyhorse-aliyun"
+        "openai-video"
       ]
     },
     {
@@ -1658,9 +1615,7 @@
         "default"
       ],
       "supported_endpoint_types": [
-        "happyhorse-aliyun",
-        "openai-video",
-        "seedance-ark"
+        "openai-video"
       ]
     },
     {
@@ -1697,8 +1652,7 @@
         "default"
       ],
       "supported_endpoint_types": [
-        "openai-video",
-        "seedance-ark"
+        "openai-video"
       ]
     },
     {
@@ -1730,9 +1684,7 @@
         "default"
       ],
       "supported_endpoint_types": [
-        "happyhorse-aliyun",
-        "openai-video",
-        "seedance-ark"
+        "openai-video"
       ]
     },
     {
@@ -1768,8 +1720,7 @@
         "default"
       ],
       "supported_endpoint_types": [
-        "openai-video",
-        "seedance-ark"
+        "openai-video"
       ]
     },
     {
@@ -1805,8 +1756,7 @@
         "default"
       ],
       "supported_endpoint_types": [
-        "openai-video",
-        "seedance-ark"
+        "openai-video"
       ]
     },
     {
@@ -1930,8 +1880,7 @@
         "default"
       ],
       "supported_endpoint_types": [
-        "openai-video",
-        "seedance-ark"
+        "openai-video"
       ]
     },
     {
@@ -1962,14 +1911,12 @@
         "default"
       ],
       "supported_endpoint_types": [
-        "happyhorse-aliyun",
-        "openai-video",
-        "seedance-ark"
+        "openai-video"
       ]
     },
     {
       "model_name": "magi-2-1080p",
-      "description": "Magi-2 generates 4–30 seconds of 1080p video in 16:9, 9:16, 1:1, 4:3, 3:4 or 21:9 via OpenAI Video and Ark. Use text, first and last frames, up to 10 images, 5 videos and 5 audio clips (20 files total). Each clip must be 2–30 seconds. Video and audio each have a combined limit of 30 seconds. Reference video is billed at the output rate.",
+      "description": "Magi-2 generates 4–30 seconds of 1080p video in 16:9, 9:16, 1:1, 4:3, 3:4 or 21:9. Use text, first and last frames, up to 10 images, 5 videos and 5 audio clips (20 files total). Each clip must be 2–30 seconds. Video and audio each have a combined limit of 30 seconds. Reference video is billed at the output rate.",
       "icon": "SandAI",
       "tags": "Video",
       "vendor_id": 18,
@@ -2001,8 +1948,7 @@
         "default"
       ],
       "supported_endpoint_types": [
-        "openai-video",
-        "seedance-ark"
+        "openai-video"
       ]
     },
     {
@@ -2039,8 +1985,7 @@
         "default"
       ],
       "supported_endpoint_types": [
-        "openai-video",
-        "seedance-ark"
+        "openai-video"
       ]
     }
   ],
@@ -2058,28 +2003,12 @@
       "path": "/v1beta/models/{model}:generateContent",
       "method": "POST"
     },
-    "happyhorse-aliyun": {
-      "path": "/api/v1/services/aigc/video-generation/video-synthesis",
-      "method": "POST"
-    },
     "image-edit": {
       "path": "/v1/images/edits",
       "method": "POST"
     },
     "image-generation": {
       "path": "/v1/images/generations",
-      "method": "POST"
-    },
-    "kling-image-to-video": {
-      "path": "/image-to-video/kling-4.0",
-      "method": "POST"
-    },
-    "kling-omni-video": {
-      "path": "/omni-video/kling-4.0",
-      "method": "POST"
-    },
-    "kling-text-to-video": {
-      "path": "/text-to-video/kling-4.0",
       "method": "POST"
     },
     "openai": {
@@ -2094,32 +2023,12 @@
       "path": "/v1/videos",
       "method": "POST"
     },
-    "seedance-ark": {
-      "path": "/api/v3/contents/generations/tasks",
-      "method": "POST"
-    },
     "suno-music": {
       "path": "/suno/submit/music",
       "method": "POST"
     },
     "suno-submit-music": {
       "path": "/suno/submit/music",
-      "method": "POST"
-    },
-    "vidu-img2video": {
-      "path": "/ent/v2/img2video",
-      "method": "POST"
-    },
-    "vidu-reference2video": {
-      "path": "/ent/v2/reference2video",
-      "method": "POST"
-    },
-    "vidu-start-end2video": {
-      "path": "/ent/v2/start-end2video",
-      "method": "POST"
-    },
-    "vidu-text2video": {
-      "path": "/ent/v2/text2video",
       "method": "POST"
     }
   },
