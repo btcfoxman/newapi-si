@@ -71,6 +71,27 @@ def verify_video_tasks(si):
             assert res.status_code == 200 and res.json()["success"] is False
 
 
+def verify_consolidation(si, inventory, keys, plan):
+    # Split the image channel back into two v3 rows, then migrate through the
+    # real management API without reading or resubmitting the original key.
+    original = next(c for c in si.all("/api/channel/") if c["name"] == "imgs")
+    spec = {**plan["channels"]["imgs"], "remark": "", "tag": "reimport-si:v3"}
+    left, right = spec["models"].split(",", 1)
+    si.call("PUT", "/api/channel/", {**spec, "id": original["id"], "models": right,
+            "name": "reimport-si:v3:imgs:default"})
+    si.call("POST", "/api/channel/", {"mode": "single", "channel": {
+        **spec, "models": left, "status": 1, "key": keys["imgs"], "group": "default,stable",
+        "name": "reimport-si:v3:imgs:default,stable"}})
+    migration = imp.prepare(si, inventory, keys, imp.PURCHASE_GROUPS, consolidate=True)
+    assert migration["migration"]["updates"] == {"imgs": original["id"]}
+    assert len(migration["migration"]["retire"]) == 1
+    imp.consolidate_channels(si, migration)
+    current = si.all("/api/channel/")
+    assert {r["tag"] for r in current} == {"zc", "imgs", "leo", "lingya", "flow"}
+    assert len(current) == 6 and all(r["group"] == "default" for r in current)
+    assert next(r for r in current if r["name"] == "imgs")["models"] == spec["models"]
+
+
 def verify():
     assert os.environ["GITHUB_ACTIONS"] == "true"
     base = "http://127.0.0.1:3010"
@@ -104,6 +125,17 @@ def verify():
             inventory[source] = presets
         plan = imp.prepare(si, inventory, keys, imp.PURCHASE_GROUPS)
         assert len(plan["routes"]) == 4 + 12 + 29
+        # All six aliases must survive deletion of every legacy channel.
+        products = [{"family": name, "model": target, "version": version, "enabled": True,
+                     "kind": "video", "resolutions": {"720p": {"mode": "per_second", "reference_mode": "off"}}}
+                    for name, (target, version) in imp.LEO_CONTRACTS.items()]
+        source = {**inventory, "leo": products, "leo_models": [p["model"] for p in products]}
+        routes = imp.plan_routes(plan["catalog"], source, models)
+        specs = imp.channel_specs(plan["catalog"], routes)
+        assert len(specs) == 7 and len(routes) == len(plan["routes"]) + 6
+        assert all(routes[p["family"]][3] == p["model"] for p in products)
+        products[0]["version"] = "unexpected"
+        assert products[0]["family"] not in imp.plan_routes(plan["catalog"], source, models)
         for name in presets:
             expected = "lingya" if name.startswith("sd-") else "flow" if name == "omni-flash-1.2" else "leo"
             assert plan["routes"][name][0] == expected
@@ -115,13 +147,17 @@ def verify():
             response = requests.get(base + "/api/pricing", params={"lang": lang}, timeout=10)
             result = response.json()
             assert result["success"] and len(result["data"]) == 81
+            assert result["auto_groups"] == ["default"] and result["group_ratio"] == {"default": 1}
+            assert set(result["usable_group"]) == {"default"}
+            assert all(m["enable_groups"] == ["default"] for m in result["data"])
             return {m["model_name"]: m for m in result["data"]}
         rows = prices("en")
         assert len(rows) == 81 and "gpt-image-2.6" not in rows
         assert {k for k, m in rows.items() if m["available"]} == set(plan["routes"])
         assert rows["gpt-image-2"]["model_price"] == 0.011
         assert rows["minimax-h3"]["group_model_price"]["default"] == 0.045
-        assert rows["happyhorse-1.0"]["group_pricing_rule"]["official"]["dimensions"]["resolution_prices"]["1080p"] == 0.053
+        assert rows["happyhorse-1.0"]["group_model_price"] == {"default": 0.053}
+        assert set(rows["happyhorse-1.0"]["group_pricing_rule"]) == {"default"}
         assert rows["sd-2-5"]["group_pricing_rule"]["default"]["reference_video"]["max_seconds"] == 30
         assert 'len < 272000' in rows["gpt-6-sol"]["billing_expr"]
         assert 'p * 0.36 + c * 1.8' in rows["gpt-6-sol"]["billing_expr"]
@@ -133,6 +169,7 @@ def verify():
             localized = prices(language)
             assert localized["sd-2-5"]["description"] != rows["sd-2-5"]["description"]
             assert all(m["description"] for m in localized.values())
+        verify_consolidation(si, inventory, keys, plan)
         again = imp.prepare(si, inventory, keys, imp.PURCHASE_GROUPS)
         assert not again["options"] and not again["prices"]
         assert again["existing"].keys() == plan["channels"].keys()

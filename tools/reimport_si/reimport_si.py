@@ -162,14 +162,23 @@ def load_catalog(exchange, purchase_groups):
     return catalog, translations
 
 
-OWNER = "reimport-si:v3"
+OWNER = "reimport-si:v4"
 ZCAPI = "https://api.zcapi.xyz"
 IMGS = "https://imgs2api.aiid.edu.kg"
 LEO = "https://leo2api.overseasapi.com"
 LINGYA = "https://ly2api.overseasapi.com"
 FLOW = "https://flow2api.aiid.edu.kg"
 VIDEO_PLUGIN = ROOT / "si-video.js"
-EXTRA_IMAGES = {"gpt-image-2-4k", "muse-image", "nano-banana-2-lite", "nano-banana-2.1", "nano-banana-3"}
+# Public IDs with verified Leo media-task contracts. Pin the actual source
+# and revision independently of gateway channel history and inventory order.
+LEO_CONTRACTS = {
+    "hailuo-2.3": ("hailuo-2.3-gc", "afea4ba7eacdae629f3b4f1d"),
+    "happyhorse-1.1": ("happyhorse-1.1-jkn", "e26bfdb4fab1762606bebd6f"),
+    "muse-video": ("muse-video-nvt", "e9ded7189ba2c73389f51b99"),
+    "vidu-q4": ("vidu-q4-ked", "e2f837c4ae6d515dd19204c6"),
+    "wan-3.0": ("wan-3.0-jkn", "ec2bc324acef6a85b641048f"),
+    "wan-3.0-prime": ("wan-3.0-prime-jkn", "cb069cb65a7ecaefaf9b2d51"),
+}
 
 
 def video_provider(name):
@@ -194,7 +203,7 @@ def discover_zcapi(keys):
     return result
 
 
-def plan_routes(catalog, inventory, zcapi, channels):
+def plan_routes(catalog, inventory, zcapi):
     rows = {row["model_name"]: row for row in catalog["data"]}
     routes = {}
     supplemental = json.loads((ROOT / "zcapi.json").read_bytes())["models"]
@@ -209,23 +218,16 @@ def plan_routes(catalog, inventory, zcapi, channels):
             routes[name] = ("imgs", IMGS, 1, None)
     # A raw model listing does not prove that an async task will return
     # measured usage. Require the deployed contract and its exact resolution.
-    sources = {c["models"]: c for c in channels if c.get("tag") == "reimport-si:v2"
-               and c["type"] == 61 and (c.get("base_url") or "").rstrip("/") == LEO and c["status"] == 1}
     for product in inventory["leo"]:
         name, target = product["family"], product["model"]
-        channel = sources.get(target)
-        if not product["enabled"] or not channel or target not in inventory["leo_models"]:
+        if not product["enabled"] or target not in inventory["leo_models"]:
             continue
-        if channel["remark"] != "reimport-si:v2:" + product["version"]:
+        if LEO_CONTRACTS.get(name) != (target, product["version"]):
             continue
         if name not in rows or name in routes or product["kind"] != "video":
             continue
         rule = rows[name].get("group_pricing_rule", {}).get("default", {})
         if rule.get("billing_mode") != "per_second" or rule.get("reference_video"):
-            continue
-        # Keep existing versioned media-task contracts for these six models.
-        if name not in ("wan-3.0", "wan-3.0-prime", "happyhorse-1.1",
-                        "hailuo-2.3", "muse-video", "vidu-q4"):
             continue
         if not product["resolutions"] or any(
                 r["mode"] != "per_second" or r["reference_mode"] != "off"
@@ -237,7 +239,7 @@ def plan_routes(catalog, inventory, zcapi, channels):
             continue
         family, base = video_provider(name)
         # Leo's Grok alias currently generates Kling. Require a native route.
-        if name == "grok-imagine-video-1.5-preview":
+        if name in LEO_CONTRACTS or name == "grok-imagine-video-1.5-preview":
             continue
         source = "flow" if family == "flow" else family + "_routes"
         if name in inventory.get(source, []):
@@ -271,14 +273,16 @@ def channel_specs(catalog, routes):
         if name not in routes:
             continue
         family, base, kind, target = routes[name]
-        group = ",".join(sorted(row["enable_groups"]))
-        key = f"{OWNER}:{family}:{group}"
-        if kind == 61 and not target:
-            key += ":video"
-        if name in EXTRA_IMAGES:
-            key += ":extended"
-        spec = specs.setdefault(key, {"tag": OWNER, "name": key, "type": kind,
-                                      "base_url": base, "group": group,
+        if row["enable_groups"] != ["default"]:
+            raise ValueError("Unexpected public group for " + name)
+        tag = "zc" if family in PURCHASE_GROUPS else family
+        key = family
+        if tag == "zc":
+            key = "zc / GPT" if family == "gpt" else "zc / Claude"
+        elif family == "leo":
+            key = "leo / media-task" if target else "leo / si-video"
+        spec = specs.setdefault(key, {"tag": tag, "remark": OWNER, "name": key, "type": kind,
+                                      "base_url": base, "group": "default",
                                       "models": [], "model_mapping": {}})
         spec["models"].append(name)
         if target:
@@ -290,6 +294,60 @@ def channel_specs(catalog, routes):
         spec["models"] = ",".join(sorted(spec["models"]))
         spec["model_mapping"] = encode(spec["model_mapping"])
     return specs
+
+
+def consolidation_plan(channels, specs, inventory):
+    """Match only owned rows. Never infer a detachable channel from its ID."""
+    targets = {m: name for name, spec in specs.items() for m in spec["models"].split(",")}
+    sources = {p["model"] for p in inventory["leo"]}
+    existing, legacy, split = {}, {}, {}
+    for channel in channels:
+        tag, name = channel.get("tag"), channel["name"]
+        models = set(channel["models"].split(","))
+        if tag == "reimport-si:v2":
+            target = channel["models"]
+            if (target not in sources or name != tag + ":" + target or target in targets
+                    or channel["type"] != 61 or channel["base_url"] != LEO
+                    or not (channel.get("remark") or "").startswith(tag + ":")):
+                raise ValueError("Unrecognized v2 channel " + str(channel["id"]))
+            legacy[channel["id"]] = target
+            continue
+        if channel.get("remark") == OWNER:
+            existing[name] = channel["id"]
+            continue
+        if tag != "reimport-si:v3":
+            raise ValueError("Unexpected channel outside the managed inventory")
+        matches = {targets.get(model) for model in models}
+        if len(matches) != 1 or None in matches:
+            raise ValueError("Cannot preserve routing for " + name)
+        dest = matches.pop()
+        spec = specs[dest]
+        family = {"zc / GPT": "gpt", "zc / Claude": "claude"}.get(dest, spec["tag"])
+        expected = f"{tag}:{family}:{channel['group']}"
+        if spec.get("setting") == encode({"task_plugin_key": "si-video"}):
+            expected += ":video"
+        if (name != expected and not (family == "imgs" and name == expected + ":extended")
+                or "default" not in channel["group"].split(",")
+                or any(channel.get(k) != spec.get(k) for k in ("type", "base_url", "setting"))
+                or json.loads(channel["model_mapping"]) != json.loads(spec["model_mapping"])):
+            raise ValueError("Unexpected v3 configuration for " + name)
+        split.setdefault(dest, []).append(channel)
+
+    updates, retire = {}, list(legacy)
+    for name, spec in specs.items():
+        rows = split.get(name, [])
+        if name not in existing:
+            if any(c["status"] != 1 for c in rows):
+                raise ValueError("Unexpected disabled source for " + name)
+            if {m for c in rows for m in c["models"].split(",")} != set(spec["models"].split(",")):
+                raise ValueError("Upstream coverage changed for " + name)
+            primary = next((c for c in rows if c["group"] == "default" and
+                            not c["name"].endswith(":extended")), None)
+            if not primary:
+                raise ValueError("No default channel for " + name)
+            updates[name] = primary["id"]
+        retire.extend(c["id"] for c in rows if c["id"] != updates.get(name))
+    return {"updates": updates, "retire": retire, "legacy": sorted(set(legacy.values()))}
 
 
 class Gateway:
@@ -324,6 +382,9 @@ class Gateway:
 
 def import_options(catalog, translations):
     result = {"GroupRatio": encode(catalog["group_ratio"]),
+              "group_ratio_setting.group_ratio": encode(catalog["group_ratio"]),
+              "GroupGroupRatio": "{}", "group_ratio_setting.group_group_ratio": "{}",
+              "TopupGroupRatio": encode(catalog["group_ratio"]),
               "UserUsableGroups": encode(catalog["usable_group"]),
               "AutoGroups": encode(catalog["auto_groups"]),
               "model_square_setting.sort_models": encode([row["model_name"] for row in catalog["data"]])}
@@ -373,19 +434,26 @@ def price_updates(catalog, routes, snapshot):
     return changes
 
 
-def prepare(si, inventory, keys, purchase_groups):
+def prepare(si, inventory, keys, purchase_groups, *, consolidate=False):
     options = si.options()
     catalog, translations = load_catalog(options["USDExchangeRate"], purchase_groups)
     channels = si.all("/api/channel/")
     zcapi = discover_zcapi(keys)
-    routes = plan_routes(catalog, inventory, zcapi, channels)
+    routes = plan_routes(catalog, inventory, zcapi)
     specs = channel_specs(catalog, routes)
-    existing = {channel["name"]: channel for channel in channels if channel.get("tag") == OWNER}
+    existing = {c["name"]: c for c in channels if c.get("remark") == OWNER}
+    if len(existing) != sum(c.get("remark") == OWNER for c in channels):
+        raise ValueError("Duplicate managed channel")
     for channel in channels:
-        if channel.get("tag") != OWNER and set(channel["models"].split(",")) & routes.keys():
+        if channel.get("tag") in ("reimport-si:v2", "reimport-si:v3"):
+            if not consolidate:
+                raise ValueError("Run --consolidate to migrate legacy channels first")
+            continue
+        if channel.get("remark") != OWNER and set(channel["models"].split(",")) & routes.keys():
             raise ValueError(f"Unmanaged channel collision on {channel['id']}")
     for name, previous in existing.items():
-        if name not in specs or any(previous.get(k) != v for k, v in specs[name].items()):
+        if (name not in specs or previous["status"] != 1
+                or any(previous.get(k) != v for k, v in specs[name].items())):
             raise ValueError("Managed channel changed, review before updating " + name)
     settings = import_options(catalog, translations)
     before = {key: options.get(key, "") for key in settings if options.get(key) != settings[key]}
@@ -393,12 +461,64 @@ def prepare(si, inventory, keys, purchase_groups):
     pricing = price_updates(catalog, routes, snapshot)
     # Reprice active aliases atomically with their targets. Newly staged
     # channels need to be enabled before the gateway can resolve the alias.
-    if any(c["type"] == 61 for c in existing.values()):
+    if any(c["name"] in ("leo / media-task", "reimport-si:v3:leo:default") for c in channels):
         pricing.extend(alias_price_updates(si, routes, pricing))
+    migration = consolidation_plan(channels, specs, inventory) if consolidate else None
     return {"catalog": catalog, "options": {k: settings[k] for k in before}, "before": before,
+            "migration": migration,
             "sources": source_coverage(catalog, inventory, zcapi, routes),
             "prices": pricing, "routes": routes, "channels": specs,
             "existing": {k: c["id"] for k, c in existing.items()}}
+
+
+def consolidate_channels(si, plan):
+    """One-way v2/v3 cutover. Reuse credentials in place, never export them."""
+    migration = plan["migration"]
+    if not migration or plan["prices"]:
+        raise ValueError("Consolidation requires a matching price configuration")
+    specs = plan["channels"]
+    ids = migration["retire"]
+    aliases = {r[3] for r in plan["routes"].values() if r[3]}
+    legacy = set(migration["legacy"])
+    meta = si.all("/api/models/")
+    obsolete = [m["id"] for m in meta if m["model_name"] in legacy - aliases and m["name_rule"] == 0]
+    retained = [m["id"] for m in meta if m["model_name"] in legacy & aliases and m["name_rule"] == 0]
+    for name, channel_id in migration["updates"].items():
+        si.call("PUT", "/api/channel/", {"id": channel_id, **specs[name]})
+    current = {c["id"]: c for c in si.all("/api/channel/")}
+    for name, channel_id in {**plan["existing"], **migration["updates"]}.items():
+        row = current[channel_id]
+        if row["status"] != 1 or any(row.get(k) != v for k, v in specs[name].items()):
+            raise ValueError("Consolidated channel differs for " + name)
+    if ids:
+        si.call("POST", "/api/channel/status/batch", {"ids": ids, "status": 2})
+        if any(c["id"] in ids and c["status"] != 2 for c in si.all("/api/channel/")):
+            raise ValueError("Legacy channels still enabled")
+        if any(p["in_flight_count"] for p in si.call("GET", "/api/plugin/task")):
+            raise ValueError("Drain tasks before removing channels and run consolidation again")
+    if alias_price_updates(si, plan["routes"]):
+        raise ValueError("Alias prices changed during consolidation")
+    for key, value in plan["options"].items():
+        si.call("PUT", "/api/option/", {"key": key, "value": value})
+    options = si.options()
+    if any(options.get(k) != v for k, v in plan["options"].items()):
+        raise ValueError("Consolidated options differ")
+    catalog = {r["model_name"]: r for r in plan["catalog"]["data"]}
+    for model in meta:
+        if model["model_name"] == "happyhorse-1.0" and "stable" in model.get("description", ""):
+            si.call("PUT", "/api/models/", {**model, "description": catalog["happyhorse-1.0"]["description"]})
+    if ids:
+        # Check public routing after disabling old rows, before irreversible deletion.
+        listing = si.session.get(si.base + "/api/pricing", timeout=30, allow_redirects=False).json()
+        if (not listing["success"] or set(listing["usable_group"]) != {"default"}
+                or {r["model_name"] for r in listing["data"] if r["available"]} != set(plan["routes"])):
+            raise ValueError("Public model coverage differs after consolidation")
+        if si.call("POST", "/api/channel/batch", {"ids": ids}) != len(ids):
+            raise ValueError("Incomplete legacy channel deletion")
+    # Six media aliases still settle against their pinned upstream IDs.
+    for selected, drop_prices in ((obsolete, True), (retained, False)):
+        if selected:
+            si.call("POST", "/api/models/delete", {"model_ids": selected, "remove_pricing": drop_prices})
 
 
 def verify_prices(si, changes):
@@ -497,7 +617,7 @@ def apply(si, plan, keys, journal, artifact=None):
     for name, spec in plan["channels"].items():
         if name in plan["existing"]:
             continue
-        family = name.split(":")[2]
+        family = plan["routes"][spec["models"].split(",")[0]][0]
         created = si.call("POST", "/api/channel/", {"mode": "single", "channel": {
             **spec, "status": 2, "key": keys[family]}})
         history["created"][name] = created["id"]
@@ -572,7 +692,7 @@ def rollback(si, journal):
             raise ValueError("Setting changed since import: " + key)
     for name, channel_id in history["created"].items():
         channel = si.call("GET", f"/api/channel/{channel_id}")
-        if channel["name"] != name or channel["tag"] != OWNER:
+        if channel["name"] != name or channel.get("remark") != OWNER:
             raise ValueError("Channel ownership changed")
         si.call("POST", f"/api/channel/{channel_id}/status", {"status": 2})
     changes = []
@@ -607,12 +727,16 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--inventory", type=Path, help="3.5 pre read-only inventory export")
     parser.add_argument("--apply", action="store_true")
+    parser.add_argument("--consolidate", action="store_true",
+                        help="Migrate v2/v3 to upstream tags and delete superseded rows without a journal")
     parser.add_argument("--journal", type=Path)
     parser.add_argument("--video-artifact", type=Path)
     parser.add_argument("--rollback", action="store_true")
     args = parser.parse_args()
     si = Gateway(os.environ["NEWAPI_SI_BASE"], os.environ["NEWAPI_SI_USER_ID"], os.environ["NEWAPI_SI_TOKEN"])
-    if args.apply and not args.journal:
+    if args.consolidate and (args.rollback or args.journal):
+        parser.error("--consolidate is irreversible and does not use a journal")
+    if args.apply and not args.journal and not args.consolidate:
         parser.error("--apply requires --journal")
     if args.rollback:
         if not args.apply:
@@ -624,9 +748,15 @@ def main():
     keys = {k: os.getenv(env) for k, env in {"leo": "LEO_API_KEY", "imgs": "IMGS_API_KEY",
             "lingya": "LINGYA_API_KEY", "flow": "FLOW2API_API_KEY",
             "gpt": "ZCAPI_GPT_KEY", "claude": "ZCAPI_CLAUDE_KEY"}.items()}
-    plan = prepare(si, json.loads(args.inventory.read_bytes()), keys, PURCHASE_GROUPS)
+    plan = prepare(si, json.loads(args.inventory.read_bytes()), keys, PURCHASE_GROUPS,
+                   consolidate=args.consolidate)
     print(encode({"models": len(plan["catalog"]["data"]), "sources": plan["sources"],
+                  "channels": list(plan["channels"]), "migration": plan["migration"],
                   "prices": len(plan["prices"]), "settings": list(plan["options"])}))
+    if args.consolidate:
+        if args.apply:
+            consolidate_channels(si, plan)
+        return
     if args.apply:
         if any(not keys[route[0]] for route in plan["routes"].values()):
             raise ValueError("Missing source API keys")

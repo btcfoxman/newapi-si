@@ -1,8 +1,6 @@
 {
   "auto_groups": [
-    "default",
-    "stable",
-    "official"
+    "default"
   ],
   "data": [
     {
@@ -216,8 +214,7 @@
       "completion_ratio": 8,
       "cache_ratio": 0.1,
       "enable_groups": [
-        "default",
-        "stable"
+        "default"
       ],
       "supported_endpoint_types": [
         "openai",
@@ -238,7 +235,6 @@
       "cache_ratio": 0.1,
       "create_cache_ratio": 1.25,
       "enable_groups": [
-        "stable",
         "default"
       ],
       "supported_endpoint_types": [
@@ -426,17 +422,15 @@
     },
     {
       "model_name": "happyhorse-1.0",
-      "description": "Alibaba’s HappyHorse 1.0 generates 5–15 seconds of 720p or 1080p video. The default and stable groups only support 720p. Use text, a first frame or multiple images. Video editing accepts a video and reference images.",
+      "description": "Alibaba’s HappyHorse 1.0 generates 5–15 seconds of 720p video. Use text, a first frame or multiple images. Video editing accepts a video and reference images.",
       "icon": "HappyHorse.Color",
       "tags": "Video",
       "vendor_id": 8,
       "quota_type": 1,
       "model_ratio": 0,
-      "model_price": 0.15,
+      "model_price": 0.3,
       "group_model_price": {
-        "default": 0.3,
-        "official": 0.15,
-        "stable": 0.25
+        "default": 0.3
       },
       "group_pricing_rule": {
         "default": {
@@ -445,26 +439,6 @@
           "dimensions": {
             "mode": "per_second",
             "price": 0.3
-          }
-        },
-        "official": {
-          "billing_mode": "per_second",
-          "ignore_other_ratios": true,
-          "base_price": 0.15,
-          "dimensions": {
-            "mode": "resolution",
-            "resolution_prices": {
-              "1080p": 0.3,
-              "720p": 0.15
-            }
-          }
-        },
-        "stable": {
-          "billing_mode": "per_second",
-          "base_price": 0.25,
-          "dimensions": {
-            "mode": "per_second",
-            "price": 0.25
           }
         }
       },
@@ -933,8 +907,7 @@
       "cache_ratio": 0.1,
       "create_cache_ratio": 1.25,
       "enable_groups": [
-        "default",
-        "official"
+        "default"
       ],
       "supported_endpoint_types": [
         "openai",
@@ -1427,8 +1400,7 @@
       "cache_ratio": 0.1,
       "create_cache_ratio": 1.25,
       "enable_groups": [
-        "default",
-        "stable"
+        "default"
       ],
       "supported_endpoint_types": [
         "openai",
@@ -1651,7 +1623,6 @@
       "completion_ratio": 5,
       "cache_ratio": 0.1,
       "enable_groups": [
-        "stable",
         "default"
       ],
       "supported_endpoint_types": [
@@ -1898,7 +1869,6 @@
       "owner_by": "",
       "completion_ratio": 0,
       "enable_groups": [
-        "stable",
         "default"
       ],
       "supported_endpoint_types": [
@@ -2075,9 +2045,7 @@
     }
   ],
   "group_ratio": {
-    "default": 1,
-    "official": 5,
-    "stable": 2
+    "default": 1
   },
   "pricing_version": "a42d372ccf0b5dd13ecf71203521f9d2",
   "success": true,
@@ -2156,9 +2124,7 @@
     }
   },
   "usable_group": {
-    "default": "Default",
-    "official": "Official API",
-    "stable": "Stable"
+    "default": "Default"
   },
   "vendors": [
     {

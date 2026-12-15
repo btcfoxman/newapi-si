@@ -15,7 +15,7 @@
       "happyhorse-1.1": "HappyHorse 1.1 视频生成。分辨率：720P。输出时长：4～15 秒。素材参考：文本与图片参考；不支持参考视频和参考音频。",
       "muse-spark": "Muse Spark 是 Meta 的对话模型，支持文本对话、代码辅助、OpenAI Chat Completions 与 Responses 接口及流式输出；按 Token 计费。",
       "gpt-5.6-luna": "GPT-5.6 Luna 主打低成本、大批量处理场景，对应早期 GPT-5 Nano 轻量化模型层级，兼容 -high/-xhigh/-low/-medium/-max/-ultra 全部后缀变体。",
-      "happyhorse-1.0": "HappyHorse 1.0 阿里视频生成聚合模型。分辨率：720P/1080P（default/stable 仅支持720p）。输出时长：5～15 秒。素材参考：文本、首帧图片、多张参考图；视频编辑模式可输入视频与参考图。",
+      "happyhorse-1.0": "HappyHorse 1.0 阿里视频生成聚合模型。分辨率：720P。输出时长：5～15 秒。素材参考：文本、首帧图片、多张参考图；视频编辑模式可输入视频与参考图。",
       "grok-imagine-video-1.5-preview": "Grok 1.5 视频模型。分辨率：720P。输出时长：5～15 秒。素材参考：文本、1 张首帧图片或最多 7 张参考图；首帧与多图参考不可混用。",
       "gpt-image-2.5-flare": "GPT Image 2.5 Flare 是 OpenAI 面向快速、高质量图像生成和编辑的轻量模型，支持灵活的图像尺寸和高保真图像输入，并提升了精确编辑和主体保持能力。",
       "vidu-q4-540p": "Vidu Q4 540P 独立模型。分辨率：540P。输出时长：3～16 秒。素材参考：必需 1～15 张参考图，可选最多 3 段 MP3 音频（每段 3～12 秒、最大 50MB）；不支持参考视频、纯文生或指定首尾帧。",
@@ -72,9 +72,7 @@
       "Music": "音乐"
     },
     "groups": {
-      "default": "默认渠道",
-      "official": "官转API",
-      "stable": "稳定渠道"
+      "default": "默认渠道"
     },
     "vendors": {
       "13": {
@@ -107,7 +105,7 @@
       "happyhorse-1.1": "HappyHorse 1.1 影片生成。解析度：720P。輸出時長：4～15 秒。素材參考：文字與圖片參考；不支援參考影片和參考音訊。",
       "muse-spark": "Muse Spark 是 Meta 的對話模型，支援文字對話、代碼輔助、OpenAI Chat Completions 與 Responses 接口及流式輸出；按 Token 計費。",
       "gpt-5.6-luna": "GPT-5.6 Luna 主打低成本、大批量處理場景，對應早期 GPT-5 Nano 輕量化模型層級，兼容 -high/-xhigh/-low/-medium/-max/-ultra 全部后綴變體。",
-      "happyhorse-1.0": "HappyHorse 1.0 阿里影片生成聚合模型。解析度：720P/1080P（default/stable 僅支援720p）。輸出時長：5～15 秒。素材參考：文字、首幀圖片、多張參考圖；影片編輯模式可輸入影片與參考圖。",
+      "happyhorse-1.0": "HappyHorse 1.0 阿里影片生成聚合模型。解析度：720P。輸出時長：5～15 秒。素材參考：文字、首幀圖片、多張參考圖；影片編輯模式可輸入影片與參考圖。",
       "grok-imagine-video-1.5-preview": "Grok 1.5 影片模型。解析度：720P。輸出時長：5～15 秒。素材參考：文字、1 張首幀圖片或最多 7 張參考圖；首幀與多圖參考不可混用。",
       "gpt-image-2.5-flare": "GPT Image 2.5 Flare 是 OpenAI 面向快速、高品質影像生成和編輯的輕量模型，支援靈活的影像尺寸和高保真影像輸入，并提升了精確編輯和主體保持能力。",
       "vidu-q4-540p": "Vidu Q4 540P 獨立模型。解析度：540P。輸出時長：3～16 秒。素材參考：必需 1～15 張參考圖，可選最多 3 段 MP3 音訊（每段 3～12 秒、最大 50MB）；不支援參考影片、純文生或指定首尾幀。",
@@ -164,9 +162,7 @@
       "Music": "音樂"
     },
     "groups": {
-      "default": "預設通道",
-      "official": "官轉API",
-      "stable": "穩定通道"
+      "default": "預設通道"
     },
     "vendors": {
       "13": {
@@ -199,7 +195,7 @@
       "happyhorse-1.1": "720P · 4–15 s Texte et images uniquement, sans vidéo ni audio de référence.",
       "muse-spark": "Dialogue, code et diffusion en continu via Chat Completions et Responses. Facturation par token.",
       "gpt-5.6-luna": "Modèle de la gamme GPT-5.6 compatible avec les suffixes -high, -xhigh, -low, -medium, -max et -ultra.",
-      "happyhorse-1.0": "720P/1080P · 5–15 s Texte, première image ou plusieurs images. Montage vidéo avec images. Groupes default et stable limités à 720p.",
+      "happyhorse-1.0": "720P · 5–15 s Texte, première image ou plusieurs images. Montage vidéo avec images.",
       "grok-imagine-video-1.5-preview": "720P · 5–15 s Texte, première image ou jusqu’à 7 images de référence. Les deux modes image sont exclusifs.",
       "gpt-image-2.5-flare": "Génération et retouche précises avec des images de référence haute fidélité.",
       "vidu-q4-540p": "540P · 3–16 s 1 à 15 images requises et jusqu’à 3 MP3 de 3 à 12 s et 50 Mo chacun. Ni vidéo ni texte seul ni images clés imposées.",
@@ -256,9 +252,7 @@
       "Music": "Musique"
     },
     "groups": {
-      "default": "Par défaut",
-      "official": "API officielle",
-      "stable": "Stable"
+      "default": "Par défaut"
     },
     "vendors": {
       "11": {
@@ -282,7 +276,7 @@
       "happyhorse-1.1": "720P · 4–15 s Только текст и изображения, без видео и аудио.",
       "muse-spark": "Чат, помощь с кодом и потоковые ответы через Chat Completions и Responses. Оплата за токены.",
       "gpt-5.6-luna": "Модель GPT-5.6 с поддержкой суффиксов -high, -xhigh, -low, -medium, -max и -ultra.",
-      "happyhorse-1.0": "720P/1080P · 5–15 s Текст, первый кадр или несколько изображений. Монтаж с видео и изображениями. В default и stable доступно только 720p.",
+      "happyhorse-1.0": "720P · 5–15 s Текст, первый кадр или несколько изображений. Монтаж с видео и изображениями.",
       "grok-imagine-video-1.5-preview": "720P · 5–15 s Текст, первый кадр или до 7 изображений. Режимы изображений нельзя совмещать.",
       "gpt-image-2.5-flare": "Создание и точное редактирование изображений с сохранением деталей оригинала.",
       "vidu-q4-540p": "540P · 3–16 s Нужно 1–15 изображений. До 3 MP3 по 3–12 с и до 50 МБ каждый. Без видео, одного текста и заданных крайних кадров.",
@@ -339,9 +333,7 @@
       "Music": "Музыка"
     },
     "groups": {
-      "default": "По умолчанию",
-      "official": "Официальный API",
-      "stable": "Стабильный"
+      "default": "По умолчанию"
     },
     "vendors": {
       "11": {
@@ -365,7 +357,7 @@
       "happyhorse-1.1": "720P · 4–15 s テキストと画像に対応。参照動画・音声は非対応です。",
       "muse-spark": "対話、コード支援、ストリーミングに対応。Chat Completions と Responses でトークン課金。",
       "gpt-5.6-luna": "GPT-5.6 シリーズ。-high、-xhigh、-low、-medium、-max、-ultra に対応。",
-      "happyhorse-1.0": "720P/1080P · 5–15 s テキスト、先頭フレーム、複数の画像と動画編集に対応。default と stable は720pのみです。",
+      "happyhorse-1.0": "720P · 5–15 s テキスト、先頭フレーム、複数の画像と動画編集に対応。",
       "grok-imagine-video-1.5-preview": "720P · 5–15 s テキスト、先頭画像1枚または参照画像7枚まで。画像モードの併用はできません。",
       "gpt-image-2.5-flare": "高精細な参照画像を使った画像生成と精密な編集に対応。",
       "vidu-q4-540p": "540P · 3–16 s 参照画像1～15枚が必須。MP3 は3件まで（各3～12秒、50MB以下）。動画、テキストのみ、開始・終了フレーム指定は非対応。",
@@ -422,9 +414,7 @@
       "Music": "音楽"
     },
     "groups": {
-      "default": "標準",
-      "official": "公式 API",
-      "stable": "安定"
+      "default": "標準"
     },
     "vendors": {
       "11": {
@@ -448,7 +438,7 @@
       "happyhorse-1.1": "720P · 4–15 s Chỉ hỗ trợ văn bản và ảnh, không nhận video hoặc âm thanh tham chiếu.",
       "muse-spark": "Trò chuyện, hỗ trợ lập trình và truyền trực tuyến qua Chat Completions và Responses. Tính phí theo token.",
       "gpt-5.6-luna": "Dòng GPT-5.6 hỗ trợ các hậu tố -high, -xhigh, -low, -medium, -max và -ultra.",
-      "happyhorse-1.0": "720P/1080P · 5–15 s Văn bản, khung đầu, nhiều ảnh và chỉnh sửa video. Nhóm default và stable chỉ hỗ trợ 720p.",
+      "happyhorse-1.0": "720P · 5–15 s Văn bản, khung đầu, nhiều ảnh và chỉnh sửa video.",
       "grok-imagine-video-1.5-preview": "720P · 5–15 s Văn bản, một khung đầu hoặc tối đa 7 ảnh tham chiếu. Không kết hợp hai chế độ ảnh.",
       "gpt-image-2.5-flare": "Tạo và chỉnh sửa ảnh chính xác, giữ nguyên chi tiết của ảnh tham chiếu.",
       "vidu-q4-540p": "540P · 3–16 s Cần 1–15 ảnh, tùy chọn tối đa 3 tệp MP3 (3–12 giây, 50 MB mỗi tệp). Không nhận video, chỉ văn bản hoặc khung đầu và cuối cố định.",
@@ -505,9 +495,7 @@
       "Music": "Âm nhạc"
     },
     "groups": {
-      "default": "Mặc định",
-      "official": "API chính thức",
-      "stable": "Ổn định"
+      "default": "Mặc định"
     },
     "vendors": {
       "11": {
