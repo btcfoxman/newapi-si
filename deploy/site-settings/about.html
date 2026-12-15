@@ -86,7 +86,44 @@
     box-shadow: 0 3px 7px #5138c31c;
   }
   .iapi-support main a:hover { filter: brightness(.91); }
-  .iapi-support a:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+  .iapi-support :is(a, summary):focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+  .iapi-support .faq {
+    grid-column: 1 / -1;
+    width: min(100%, 800px);
+    margin: 36px auto 0;
+    overflow-wrap: anywhere;
+  }
+  .iapi-support .faq h2 { margin: 0 0 24px; text-align: center; font-size: 24px; }
+  .iapi-support details {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+  }
+  .iapi-support details + details { margin-top: 12px; }
+  .iapi-support details:hover, .iapi-support details[open] { border-color: var(--accent); }
+  .iapi-support summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 18px 22px;
+    border-radius: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    list-style: none;
+  }
+  .iapi-support summary::-webkit-details-marker { display: none; }
+  .iapi-support summary::after {
+    content: "";
+    flex: none;
+    width: 9px;
+    height: 9px;
+    border: solid var(--accent);
+    border-width: 0 2px 2px 0;
+    transform: translateY(-2px) rotate(45deg);
+  }
+  .iapi-support details[open] summary::after { transform: translateY(2px) rotate(225deg); }
+  .iapi-support details p { margin: 0 22px; border-top: 1px solid var(--line); padding: 14px 0 18px; font-size: 15px; line-height: 1.65; }
   .iapi-support footer { margin-top: auto; text-align: center; color: var(--muted); font-size: 12px; line-height: 1.85; }
   .iapi-support footer a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
   @media (max-width: 760px) {
@@ -98,6 +135,10 @@
     .iapi-support h2 { margin: 0; font-size: 18px; }
     .iapi-support section p { margin: 0; font-size: 14px; }
     .iapi-support main a { grid-column: 1 / -1; margin-top: 18px; }
+    .iapi-support .faq { margin-top: 24px; }
+    .iapi-support .faq h2 { font-size: 21px; margin-bottom: 18px; }
+    .iapi-support summary { padding: 16px; font-size: 15px; }
+    .iapi-support details p { margin: 0 16px; font-size: 14px; }
   }
 </style>
 <div class="iapi-support">
@@ -136,9 +177,36 @@
       <p>docs.iapi.si</p>
       <a href="https://docs.iapi.si" target="_blank" rel="noopener noreferrer">Read the docs</a>
     </section>
+    <div class="faq">
+      <h2>Frequently asked questions</h2>
+      <details>
+        <summary>How do I create or revoke a key?</summary>
+        <p>Create keys under API Keys in the console. Set a limit, expiry and group for each app. Revoke exposed keys immediately and update your application.</p>
+      </details>
+      <details>
+        <summary>What base URL should I use?</summary>
+        <p>For OpenAI-compatible clients, use https://api.iapi.si/v1 and a key created here. For manual requests, use the full path without duplicating /v1.</p>
+      </details>
+      <details>
+        <summary>Which models can I use?</summary>
+        <p>Check Model Square for supported endpoints. To list the models available to your API key, call GET /v1/models with that key.</p>
+      </details>
+      <details>
+        <summary>How does billing work?</summary>
+        <p>Model Square lists prices per token, request or second. Open Usage Logs to see the charge for each request.</p>
+      </details>
+      <details>
+        <summary>Why hasn't my USDT top-up appeared?</summary>
+        <p>Check the transaction status in your wallet. If the transfer is confirmed but your balance hasn't changed, email support with the order number and transaction hash. Never share your private key or recovery phrase.</p>
+      </details>
+      <details>
+        <summary>How do I troubleshoot a failed request?</summary>
+        <p>For a 401 error, check your API key. For a 429 error, slow down requests and retry after a short wait. If the problem persists, send support the request ID and error code. Keep your API key private.</p>
+      </details>
+    </div>
   </main>
   <footer>
     <p>IAPI is an AI API service built on the open-source new-api project.</p>
-    <span>Powered by</span> <a href="https://github.com/QuantumNous/new-api" target="_blank" rel="noopener noreferrer">new-api / QuantumNous</a>
+    <a href="https://github.com/QuantumNous/new-api" target="_blank" rel="noopener noreferrer">new-api / QuantumNous</a>
   </footer>
 </div>
