@@ -519,6 +519,30 @@ def consolidate_channels(si, plan):
     for selected, drop_prices in ((obsolete, True), (retained, False)):
         if selected:
             si.call("POST", "/api/models/delete", {"model_ids": selected, "remove_pricing": drop_prices})
+    clear_legacy_overrides(si, legacy - aliases)
+
+
+def clear_legacy_overrides(si, retired):
+    # Metadata deletion removes prices keyed by name, but plugin overrides
+    # are stored under media-task::<name>. Clear only owned orphan entries.
+    if not retired:
+        return
+    path = "/api/option/model_pricing"
+    query = urlencode({"model": sorted(retired)}, doseq=True)
+    changes = []
+    for entry in si.call("GET", path + "?" + query)["entries"]:
+        name, pricing = entry["model_name"], entry["configured"]
+        if name not in retired or not pricing:
+            continue
+        key = "billing_setting.plugin_billing_expr"
+        if set(pricing) != {key} or set(pricing[key]) != {"media-task"}:
+            raise ValueError("Unexpected remaining pricing for " + name)
+        changes.append({"model_name": name, "expected_version": entry["version"], "pricing": {}})
+    if changes:
+        si.call("PATCH", path, {"changes": changes})
+        if any(e["configured"] for e in si.call("GET", path + "?" + query)["entries"]
+               if e["model_name"] in retired):
+            raise ValueError("Legacy pricing cleanup incomplete")
 
 
 def verify_prices(si, changes):

@@ -91,6 +91,17 @@ def verify_consolidation(si, inventory, keys, plan):
     assert len(current) == 6 and all(r["group"] == "default" for r in current)
     assert next(r for r in current if r["name"] == "imgs")["models"] == spec["models"]
 
+    # The gateway can retain plugin-specific entries after metadata deletion.
+    # Never clear an active target or a price edited after the snapshot.
+    orphan = {"model_name": "wan-3.0-dmj", "version": "old-version",
+              "configured": {"billing_setting.plugin_billing_expr": {"media-task": "old"}}}
+    active = {**orphan, "model_name": "wan-3.0-jkn"}
+    with patch.object(si, "call", side_effect=[{"entries": [active, orphan]}, None,
+                                               {"entries": [active]}]) as calls:
+        imp.clear_legacy_overrides(si, {orphan["model_name"]})
+        assert calls.call_args_list[1].args == ("PATCH", "/api/option/model_pricing", {"changes": [
+            {"model_name": "wan-3.0-dmj", "expected_version": "old-version", "pricing": {}}]})
+
 
 def verify():
     assert os.environ["GITHUB_ACTIONS"] == "true"
