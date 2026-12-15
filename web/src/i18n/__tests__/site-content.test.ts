@@ -102,7 +102,7 @@ test('About offers three support links and opens docs in the selected language',
     const links = [...page.querySelectorAll('main a')]
     const docs = locale ? `/api-reference/${locale}/conventions` : ''
     expect(links.map((link) => link.getAttribute('href'))).toEqual([
-      'mailto:support@aiid.edu.kg',
+      'mailto:support@iapi.si',
       'https://t.me/iapi_si',
       `https://docs.iapi.si${docs}`,
     ])
