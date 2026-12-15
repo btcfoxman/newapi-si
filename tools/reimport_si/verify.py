@@ -96,11 +96,14 @@ def verify_consolidation(si, inventory, keys, plan):
     orphan = {"model_name": "wan-3.0-dmj", "version": "old-version",
               "configured": {"billing_setting.plugin_billing_expr": {"media-task": "old"}}}
     active = {**orphan, "model_name": "wan-3.0-jkn"}
-    with patch.object(si, "call", side_effect=[{"entries": [active, orphan]}, None,
+    music = {"model_name": "suno-v6-gc", "version": "music-version",
+             "configured": {"billing_setting.plugin_billing_expr": {"sunoapi": "old"}}}
+    with patch.object(si, "call", side_effect=[{"entries": [active, orphan, music]}, None,
                                                {"entries": [active]}]) as calls:
-        imp.clear_legacy_overrides(si, {orphan["model_name"]})
+        imp.clear_legacy_overrides(si, {orphan["model_name"], music["model_name"]})
         assert calls.call_args_list[1].args == ("PATCH", "/api/option/model_pricing", {"changes": [
-            {"model_name": "wan-3.0-dmj", "expected_version": "old-version", "pricing": {}}]})
+            {"model_name": "wan-3.0-dmj", "expected_version": "old-version", "pricing": {}},
+            {"model_name": "suno-v6-gc", "expected_version": "music-version", "pricing": {}}]})
 
 
 def verify():

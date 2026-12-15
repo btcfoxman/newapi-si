@@ -524,7 +524,7 @@ def consolidate_channels(si, plan):
 
 def clear_legacy_overrides(si, retired):
     # Metadata deletion removes prices keyed by name, but plugin overrides
-    # are stored under media-task::<name>. Clear only owned orphan entries.
+    # are stored under <plugin>::<name>. Clear only owned orphan entries.
     if not retired:
         return
     path = "/api/option/model_pricing"
@@ -535,7 +535,7 @@ def clear_legacy_overrides(si, retired):
         if name not in retired or not pricing:
             continue
         key = "billing_setting.plugin_billing_expr"
-        if set(pricing) != {key} or set(pricing[key]) != {"media-task"}:
+        if set(pricing) != {key} or set(pricing[key]) not in ({"media-task"}, {"sunoapi"}):
             raise ValueError("Unexpected remaining pricing for " + name)
         changes.append({"model_name": name, "expected_version": entry["version"], "pricing": {}})
     if changes:
