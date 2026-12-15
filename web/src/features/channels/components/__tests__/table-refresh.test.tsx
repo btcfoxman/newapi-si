@@ -76,6 +76,7 @@ function channel(name: string): Channel {
 beforeEach(() => {
   vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
   localStorage.clear()
+  localStorage.setItem('enable-tag-mode', 'false')
 })
 
 afterEach(() => {

@@ -112,6 +112,7 @@ beforeEach(() => {
   requests = []
   failSave = false
   localStorage.clear()
+  localStorage.setItem('enable-tag-mode', 'false')
   for (const key of Object.values(CHANNEL_PRIORITY_GUIDE_KEYS)) {
     localStorage.setItem(key, 'seen')
   }
@@ -610,8 +611,8 @@ test('moving from a card edge to its center joins the tier despite the moving pl
   vi.unstubAllGlobals()
 })
 
-test('tag grouping disables reorder mode', async () => {
-  localStorage.setItem('enable-tag-mode', 'true')
+test('channels default to tag groups and disable individual reordering', async () => {
+  localStorage.removeItem('enable-tag-mode')
   await mount('card', false)
   expect(
     screen.getByRole('button', {

@@ -89,7 +89,7 @@ export function ChannelsProvider({ children }: { children: React.ReactNode }) {
   const [currentRow, setCurrentRow] = useState<Channel | null>(null)
   const [currentTag, setCurrentTag] = useState<string | null>(null)
   const [enableTagMode, setEnableTagMode] = useState(() => {
-    return localStorage.getItem('enable-tag-mode') === 'true'
+    return localStorage.getItem('enable-tag-mode') !== 'false'
   })
   const [sorting, setSorting] = useState<SortingState>(() => [
     {
