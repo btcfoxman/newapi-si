@@ -16,6 +16,8 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import { readFileSync } from 'node:fs'
+
 import { createInstance } from 'i18next'
 import { expect, test, vi } from 'vitest'
 
@@ -73,5 +75,46 @@ test('localizes public content and docs without modifying custom markup or cache
       localizeSiteContent('https://docs.iapi.si.example.org', app.t, lang)
     ).toBe('https://docs.iapi.si.example.org')
     expect(items[0].question).toBe('Why is my model list empty?')
+  }
+})
+
+test('About offers three support links and opens docs in the selected language', async () => {
+  const { resources } = await import('../config')
+  const app = createInstance()
+  await app.init({ resources, fallbackLng: 'en', nsSeparator: false })
+  const source = readFileSync('../deploy/site-settings/about.html', 'utf8')
+  const snapshot = readFileSync('../deploy/site-settings/options.json', 'utf8')
+  expect(JSON.parse(snapshot).About).toBe(source)
+
+  for (const [lang, locale] of Object.entries({
+    en: '',
+    zhCN: 'cn',
+    zhTW: 'zh-tw',
+    fr: 'fr',
+    ja: 'ja',
+    ru: 'ru',
+    vi: 'vi',
+    invalid: '',
+  })) {
+    await app.changeLanguage(lang)
+    const html = localizeSiteContent(source, app.t, lang)
+    const page = new DOMParser().parseFromString(html, 'text/html')
+    const links = [...page.querySelectorAll('main a')]
+    const docs = locale ? `/api-reference/${locale}/conventions` : ''
+    expect(links.map((link) => link.getAttribute('href'))).toEqual([
+      'mailto:support@aiid.edu.kg',
+      'https://t.me/iapi_si',
+      `https://docs.iapi.si${docs}`,
+    ])
+    expect(page.querySelector('h1')?.textContent).toBe(
+      app.t('How can we help?')
+    )
+    expect(links.map((link) => link.textContent)).toEqual([
+      app.t('Send an email'),
+      app.t('Open Telegram'),
+      app.t('Read the docs'),
+    ])
+    if (locale) expect(html).not.toContain('How can we help?')
+    else expect(html).toBe(source)
   }
 })

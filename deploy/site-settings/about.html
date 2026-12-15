@@ -1,18 +1,144 @@
-<style>.na-about{background:#f8f8fb;max-width:960px;margin:0 auto;padding:96px 26px 72px;color:#25283b;font:15px/1.9 "Aptos","PingFang SC","Microsoft YaHei",sans-serif}.na-about *{box-sizing:border-box}.na-about header{display:flex;gap:22px;align-items:center;border-bottom:1px solid #e1dfea;padding-bottom:28px;margin-bottom:36px}.na-about header img{width:90px;height:90px}.na-about h1{font-size:36px;line-height:1.2;margin:0}.na-about header p{color:#6c6681;margin:10px 0 0}.na-about h2{font-size:24px;margin:38px 0 16px}.na-about h3{font-size:17px;margin:28px 0 8px}.na-about a{color:#7044d8;text-underline-offset:4px}.na-about pre{background:#171b2e;color:#ddd4f5;padding:22px;border-radius:10px;white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.8 Consolas,monospace}.na-about code{overflow-wrap:anywhere}.na-about aside{background:#f1eef9;border-left:3px solid #9872e8;padding:16px 20px}.na-about details{padding:16px 0;border-bottom:1px solid #e5e3ec}.na-about summary{cursor:pointer;font-weight:600}.na-about footer{border-top:1px solid #e5e3ec;margin-top:40px;padding-top:22px;font-size:12px;color:#716b80}.na-about a:focus-visible,.na-about summary:focus-visible{outline:3px solid #bda7ed;outline-offset:3px}@media(max-width:600px){.na-about{padding:84px 20px 32px}.na-about h1{font-size:28px}.na-about header img{width:68px;height:68px}}</style>
-<article class="na-about"><header><img src="{{LOGO_DATA_URI}}" alt="IAPI Logo" width="90" height="90"><div><h1>IAPI integration guide</h1><p>API access · Key management · Usage logs</p></div></header>
-<p>IAPI is an AI API service built on the open-source new-api project. Visit <a href="https://iapi.si" target="_top">iapi.si</a> to access the website and console.</p>
-<aside>Accounts, the console and API authentication are available. Model channels are still being configured. Check the model list before making requests. Free trial credit and fixed uptime are not guaranteed.</aside>
-<h2 id="quickstart">Get started in three steps</h2><h3>1. Sign in and create an API key</h3><p>Open the <a href="https://iapi.si/dashboard/overview" target="_top">Console</a> and go to <a href="https://iapi.si/keys" target="_top">API Keys</a> to create a dedicated key for your app. Set its spending limit, expiry and model permissions. Keep keys out of web page source code, public repositories and screenshots.</p>
-<h3>2. Set the base URL</h3><pre>https://api.iapi.si/v1</pre><p>OpenAI-compatible clients usually require a base URL ending in <code>/v1</code>. For manual HTTP requests, use the full path and avoid duplicating <code>/v1/v1</code>.</p>
-<h3>3. List models and send a request</h3><pre>export IAPI_API_KEY='YOUR_API_KEY'
-
-curl https://api.iapi.si/v1/models \
-  -H "Authorization: Bearer $IAPI_API_KEY"
-
-# Replace MODEL_ID with an actual model ID from the previous step
-curl https://api.iapi.si/v1/chat/completions \
-  -H "Authorization: Bearer $IAPI_API_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{"model":"MODEL_ID","messages":[{"role":"user","content":"Hello"}],"stream":false}'</pre><p>If the model list returns <code>data: []</code>, your account has no available models. Wait for an administrator to configure channels and permissions before trying again.</p>
-<h2>Frequently asked questions</h2><details open><summary>How do I check pricing and usage?</summary><p>Once models are available, sign in and open the <a href="https://iapi.si/pricing" target="_top">Model Square</a> to check pricing and groups. Open <a href="https://iapi.si/usage-logs" target="_top">Usage Logs</a> to review actual charges. Pricing may depend on tokens, requests or duration. The rules shown at the time of the request apply.</p></details><details><summary>How do I troubleshoot requests?</summary><p>A 401 usually means the key is invalid or revoked. For a 429, check rate limits and available credit. For missing channels, unknown models or upstream errors, check the model ID, group and channel status. Share the time, model, error code and request ID with the administrator. Remove keys and sensitive content first.</p></details><details><summary>Which languages and clients can I use?</summary><p>Use HTTPS with Python, JavaScript, Go, Java or another language. Enter your base URL and key in compatible clients. Protocols and capabilities depend on the model.</p></details><details><summary>How can I protect my account?</summary><p>Use a unique password and a separate key for each app. Review the available protections in <a href="https://iapi.si/security" target="_top">Security settings</a> and revoke and replace exposed keys immediately.</p></details><details><summary>How do I get help?</summary><p>Use the contact channel provided by the administrator. We have not published a separate support email, QR code or response time guarantee. Never send payment receipts or account information to unverified contacts.</p></details>
-<footer>IAPI · <a href="https://iapi.si/user-agreement" target="_top">User agreement</a> · <a href="https://iapi.si/privacy-policy" target="_top">Privacy policy</a><br>Powered by <a href="https://github.com/QuantumNous/new-api" target="_blank" rel="noopener noreferrer">new-api / QuantumNous</a></footer></article>
+<style>
+  .iapi-support {
+    --muted: #595e72;
+    --line: #e1e1ed;
+    --card: #fff;
+    --accent: #5945d8;
+    --gradient: linear-gradient(105deg, #5149da, #8636d9);
+    min-height: 100svh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: clamp(112px, 17vh, 176px) 24px 32px;
+    background: radial-gradient(ellipse 64% 44% at 50% 0, #efedff, transparent), #fafafd;
+    color: #1a1930;
+    font: 16px/1.5 system-ui, sans-serif;
+  }
+  .dark .iapi-support {
+    --muted: #bebed2;
+    --line: #343346;
+    --card: #1c1c2a;
+    --accent: #b4a5ff;
+    background: radial-gradient(ellipse 64% 44% at 50% 0, #262041, transparent), #12121b;
+    color: #f5f4ff;
+  }
+  .iapi-support header { text-align: center; text-wrap: balance; }
+  .iapi-support .badge, .iapi-support main a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    color: white;
+    background: var(--gradient);
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .iapi-support .badge {
+    padding: 7px 16px;
+    border-radius: 99px;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: .07em;
+  }
+  .iapi-support h1 { font-size: clamp(32px, 4vw, 46px); font-weight: 700; line-height: 1.16; margin: 20px 0 12px; letter-spacing: -.035em; }
+  .iapi-support p { margin: 0; color: var(--muted); }
+  .iapi-support header p { font-size: 18px; }
+  .iapi-support main {
+    width: min(100%, 1080px);
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(16px, 2vw, 28px);
+    margin: 56px auto 72px;
+  }
+  .iapi-support section {
+    display: flex;
+    flex-direction: column;
+    align-items: start;
+    padding: clamp(20px, 2.6vw, 32px);
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    box-shadow: 0 4px 16px #26204b06;
+    transition: box-shadow .2s, border-color .2s;
+  }
+  .iapi-support section:hover, .iapi-support section:focus-within {
+    box-shadow: 0 12px 32px #33268712;
+    border-color: #aa9cec;
+  }
+  .iapi-support .icon {
+    color: var(--accent);
+    background: color-mix(in srgb, currentColor 9%, transparent);
+    border-radius: 14px;
+    padding: 13px;
+    width: 56px;
+    height: 56px;
+  }
+  .iapi-support h2 { overflow-wrap: anywhere; max-width: 100%; font-size: 21px; letter-spacing: -.02em; font-weight: 650; line-height: 1.3; margin: 24px 0 5px; }
+  .iapi-support section p { overflow-wrap: anywhere; max-width: 100%; margin-bottom: 32px; font-size: 15px; }
+  .iapi-support main a {
+    width: 100%;
+    margin-top: auto;
+    padding: 11px 12px;
+    min-height: 44px;
+    border-radius: 9px;
+    font-size: 14px;
+    text-align: center;
+    box-shadow: 0 3px 7px #5138c31c;
+  }
+  .iapi-support main a:hover { filter: brightness(.91); }
+  .iapi-support a:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+  .iapi-support footer { margin-top: auto; text-align: center; color: var(--muted); font-size: 12px; line-height: 1.85; }
+  .iapi-support footer a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+  @media (max-width: 760px) {
+    .iapi-support { padding: 96px 18px 24px; }
+    .iapi-support header p { font-size: 16px; }
+    .iapi-support main { grid-template-columns: 1fr; max-width: 440px; gap: 14px; margin: 32px auto; }
+    .iapi-support section { display: grid; grid-template-columns: 46px minmax(0, 1fr); column-gap: 15px; align-items: center; }
+    .iapi-support .icon { grid-row: span 2; width: 46px; height: 46px; padding: 10px; }
+    .iapi-support h2 { margin: 0; font-size: 18px; }
+    .iapi-support section p { margin: 0; font-size: 14px; }
+    .iapi-support main a { grid-column: 1 / -1; margin-top: 18px; }
+  }
+</style>
+<div class="iapi-support">
+  <header>
+    <div class="badge">
+      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 14v-3a9 9 0 0 1 18 0v6a4 4 0 0 1-4 4h-5M3 12h4v6H5a2 2 0 0 1-2-2zm18 0h-4v6h3"/>
+      </svg>
+      <span>Customer support</span>
+    </div>
+    <h1>How can we help?</h1>
+    <p>Contact the IAPI team or explore the API docs.</p>
+  </header>
+  <main>
+    <section>
+      <svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
+        <rect x="2" y="4" width="20" height="16" rx="3"/><path d="m3 6 9 7 9-7"/>
+      </svg>
+      <h2>Email support</h2>
+      <p>support@aiid.edu.kg</p>
+      <a href="mailto:support@aiid.edu.kg">Send an email</a>
+    </section>
+    <section>
+      <svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M21.9 3.2c-.4-.3-1-.2-1.6 0L2.6 10.1c-1.6.6-1.5 1.5-.2 1.9l4.5 1.4 10.4-6.6c.5-.3.9-.1.5.3l-8.4 7.6-.3 4.5c.5 0 .8-.2 1.1-.5l2.2-2.2 4.6 3.4c1 .7 1.7.3 2-.9l3.2-14.4c.1-.7 0-1.1-.3-1.4Z"/>
+      </svg>
+      <h2>Telegram</h2>
+      <p>@iapi_si</p>
+      <a href="https://t.me/iapi_si" target="_blank" rel="noopener noreferrer">Open Telegram</a>
+    </section>
+    <section>
+      <svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
+        <path d="M12 6C9 4 6 4 2 4v15c4 0 7 0 10 2 3-2 6-2 10-2V4c-4 0-7 0-10 2Zm0 0v15"/>
+      </svg>
+      <h2>API docs</h2>
+      <p>docs.iapi.si</p>
+      <a href="https://docs.iapi.si" target="_blank" rel="noopener noreferrer">Read the docs</a>
+    </section>
+  </main>
+  <footer>
+    <p>IAPI is an AI API service built on the open-source new-api project.</p>
+    <span>Powered by</span> <a href="https://github.com/QuantumNous/new-api" target="_blank" rel="noopener noreferrer">new-api / QuantumNous</a>
+  </footer>
+</div>
