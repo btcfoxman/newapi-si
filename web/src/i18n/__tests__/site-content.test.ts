@@ -84,17 +84,22 @@ test('About localizes the FAQ and docs while keeping three support links', async
   await app.init({ resources, fallbackLng: 'en', nsSeparator: false })
   const source = readFileSync('../deploy/site-settings/about.html', 'utf8')
   const snapshot = readFileSync('../deploy/site-settings/options.json', 'utf8')
-  expect(JSON.parse(snapshot).About).toBe(source)
+  const settings = JSON.parse(snapshot)
+  expect(settings.About).toBe(source)
   const parser = new DOMParser()
+  const home = parser.parseFromString(settings.HomePageContent, 'text/html')
+  expect(
+    home.querySelector(
+      'footer a[href="https://github.com/QuantumNous/new-api"]'
+    )?.textContent
+  ).toContain('new-api · QuantumNous')
   const english = parser.parseFromString(source, 'text/html')
   const faqText = 'details summary, details p'
   const originals = [...english.querySelectorAll(faqText)]
   expect(
     english.querySelectorAll('details:not([open]) > summary')
   ).toHaveLength(6)
-  expect(english.querySelector('footer')?.textContent).not.toContain(
-    'Powered by'
-  )
+  expect(english.querySelector('footer')).toBeNull()
 
   for (const [lang, locale] of Object.entries({
     en: '',
