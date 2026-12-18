@@ -738,9 +738,9 @@
       "vendor_id": 1,
       "quota_type": 1,
       "model_ratio": 0,
-      "model_price": 3.3,
+      "model_price": 2.52,
       "group_model_price": {
-        "default": 3.3
+        "default": 2.52
       },
       "group_pricing_rule": {
         "default": {
@@ -751,10 +751,10 @@
           },
           "billing_mode": "per_second",
           "ignore_other_ratios": true,
-          "base_price": 3.3,
+          "base_price": 2.52,
           "dimensions": {
             "mode": "per_second",
-            "price": 3.3
+            "price": 2.52
           }
         }
       },
@@ -1011,9 +1011,9 @@
       "vendor_id": 12,
       "quota_type": 1,
       "model_ratio": 0,
-      "model_price": 0.55,
+      "model_price": 0.65,
       "group_model_price": {
-        "default": 0.55
+        "default": 0.65
       },
       "group_pricing_rule": {
         "default": {
@@ -1023,10 +1023,10 @@
             "max_seconds": 30
           },
           "billing_mode": "per_second",
-          "base_price": 0.55,
+          "base_price": 0.65,
           "dimensions": {
             "mode": "per_second",
-            "price": 0.55
+            "price": 0.65
           }
         }
       },
@@ -1410,9 +1410,9 @@
       "vendor_id": 1,
       "quota_type": 1,
       "model_ratio": 0,
-      "model_price": 1.89,
+      "model_price": 1.6,
       "group_model_price": {
-        "default": 1.89
+        "default": 1.6
       },
       "group_pricing_rule": {
         "default": {
@@ -1422,10 +1422,10 @@
             "max_seconds": 30
           },
           "billing_mode": "per_second",
-          "base_price": 1.89,
+          "base_price": 1.6,
           "dimensions": {
             "mode": "per_second",
-            "price": 1.89
+            "price": 1.6
           }
         }
       },
@@ -1626,9 +1626,9 @@
       "vendor_id": 1,
       "quota_type": 1,
       "model_ratio": 0,
-      "model_price": 0.48,
+      "model_price": 0.42,
       "group_model_price": {
-        "default": 0.48
+        "default": 0.42
       },
       "group_pricing_rule": {
         "default": {
@@ -1639,10 +1639,10 @@
           },
           "billing_mode": "per_second",
           "ignore_other_ratios": true,
-          "base_price": 0.48,
+          "base_price": 0.42,
           "dimensions": {
             "mode": "per_second",
-            "price": 0.48
+            "price": 0.42
           }
         }
       },
@@ -1731,9 +1731,9 @@
       "vendor_id": 1,
       "quota_type": 1,
       "model_ratio": 0,
-      "model_price": 0.71,
+      "model_price": 0.65,
       "group_model_price": {
-        "default": 0.71
+        "default": 0.65
       },
       "group_pricing_rule": {
         "default": {
@@ -1743,10 +1743,10 @@
             "max_seconds": 30
           },
           "billing_mode": "per_second",
-          "base_price": 0.71,
+          "base_price": 0.65,
           "dimensions": {
             "mode": "per_second",
-            "price": 0.71
+            "price": 0.65
           }
         }
       },
@@ -1959,9 +1959,9 @@
       "vendor_id": 1,
       "quota_type": 1,
       "model_ratio": 0,
-      "model_price": 0.24,
+      "model_price": 0.22,
       "group_model_price": {
-        "default": 0.24
+        "default": 0.22
       },
       "group_pricing_rule": {
         "default": {
@@ -1972,10 +1972,190 @@
           },
           "billing_mode": "per_second",
           "ignore_other_ratios": true,
-          "base_price": 0.24,
+          "base_price": 0.22,
           "dimensions": {
             "mode": "per_second",
-            "price": 0.24
+            "price": 0.22
+          }
+        }
+      },
+      "owner_by": "",
+      "completion_ratio": 0,
+      "enable_groups": [
+        "default"
+      ],
+      "supported_endpoint_types": [
+        "openai-video"
+      ]
+    },
+    {
+      "model_name": "sd-2-6",
+      "description": "Seedance 2.6 generates 720p video lasting 4–30 seconds from text, keyframes or mixed media. Use up to 30 images, 10 videos and 10 audio clips (50 files total). Audio-only input is supported. Video and audio references must be 2–30 seconds each, with a 30-second total per type. Reference video is billed at the output rate.",
+      "icon": "Doubao.Color",
+      "tags": "Video",
+      "vendor_id": 1,
+      "quota_type": 1,
+      "model_ratio": 0,
+      "model_price": 0.68,
+      "group_model_price": {
+        "default": 0.68
+      },
+      "group_pricing_rule": {
+        "default": {
+          "reference_video": {
+            "mode": "same_output",
+            "default_seconds": 30,
+            "max_seconds": 30
+          },
+          "billing_mode": "per_second",
+          "base_price": 0.68,
+          "dimensions": {
+            "mode": "per_second",
+            "price": 0.68
+          }
+        }
+      },
+      "owner_by": "",
+      "completion_ratio": 0,
+      "enable_groups": [
+        "default"
+      ],
+      "supported_endpoint_types": [
+        "openai-video"
+      ]
+    },
+    {
+      "model_name": "sd-2-6-1080p",
+      "description": "Seedance 2.6 generates 1080p video lasting 4–30 seconds from text, keyframes or mixed media. Use up to 30 images, 10 videos and 10 audio clips (50 files total). Audio-only input is supported. Video and audio references must be 2–30 seconds each, with a 30-second total per type. Reference video is billed at the output rate.",
+      "icon": "Doubao.Color",
+      "tags": "Video",
+      "vendor_id": 1,
+      "quota_type": 1,
+      "model_ratio": 0,
+      "model_price": 1.65,
+      "group_model_price": {
+        "default": 1.65
+      },
+      "group_pricing_rule": {
+        "default": {
+          "reference_video": {
+            "mode": "same_output",
+            "default_seconds": 30,
+            "max_seconds": 30
+          },
+          "billing_mode": "per_second",
+          "base_price": 1.65,
+          "dimensions": {
+            "mode": "per_second",
+            "price": 1.65
+          }
+        }
+      },
+      "owner_by": "",
+      "completion_ratio": 0,
+      "enable_groups": [
+        "default"
+      ],
+      "supported_endpoint_types": [
+        "openai-video"
+      ]
+    },
+    {
+      "model_name": "sd-2-6-4k",
+      "description": "Seedance 2.6 generates 4k video lasting 4–30 seconds from text, keyframes or mixed media. Use up to 30 images, 10 videos and 10 audio clips (50 files total). Audio-only input is supported. Video and audio references must be 2–30 seconds each, with a 30-second total per type. Reference video is billed at the output rate.",
+      "icon": "Doubao.Color",
+      "tags": "Video",
+      "vendor_id": 1,
+      "quota_type": 1,
+      "model_ratio": 0,
+      "model_price": 2.58,
+      "group_model_price": {
+        "default": 2.58
+      },
+      "group_pricing_rule": {
+        "default": {
+          "reference_video": {
+            "mode": "same_output",
+            "default_seconds": 30,
+            "max_seconds": 30
+          },
+          "billing_mode": "per_second",
+          "base_price": 2.58,
+          "dimensions": {
+            "mode": "per_second",
+            "price": 2.58
+          }
+        }
+      },
+      "owner_by": "",
+      "completion_ratio": 0,
+      "enable_groups": [
+        "default"
+      ],
+      "supported_endpoint_types": [
+        "openai-video"
+      ]
+    },
+    {
+      "model_name": "sd-2-6-flash",
+      "description": "Seedance 2.6 Flash generates 720p video lasting 4–30 seconds from text, keyframes or mixed media. Use up to 10 images, 5 videos and 5 audio clips (20 files total). Audio-only input is supported. Video and audio references must be 2–30 seconds each, with a 30-second total per type. Reference video is billed at the output rate.",
+      "icon": "Doubao.Color",
+      "tags": "Video",
+      "vendor_id": 1,
+      "quota_type": 1,
+      "model_ratio": 0,
+      "model_price": 0.12,
+      "group_model_price": {
+        "default": 0.12
+      },
+      "group_pricing_rule": {
+        "default": {
+          "reference_video": {
+            "mode": "same_output",
+            "default_seconds": 30,
+            "max_seconds": 30
+          },
+          "billing_mode": "per_second",
+          "base_price": 0.12,
+          "dimensions": {
+            "mode": "per_second",
+            "price": 0.12
+          }
+        }
+      },
+      "owner_by": "",
+      "completion_ratio": 0,
+      "enable_groups": [
+        "default"
+      ],
+      "supported_endpoint_types": [
+        "openai-video"
+      ]
+    },
+    {
+      "model_name": "sd-2-6-flash-1080p",
+      "description": "Seedance 2.6 Flash generates 1080p video lasting 4–30 seconds from text, keyframes or mixed media. Use up to 10 images, 5 videos and 5 audio clips (20 files total). Audio-only input is supported. Video and audio references must be 2–30 seconds each, with a 30-second total per type. Reference video is billed at the output rate.",
+      "icon": "Doubao.Color",
+      "tags": "Video",
+      "vendor_id": 1,
+      "quota_type": 1,
+      "model_ratio": 0,
+      "model_price": 0.5,
+      "group_model_price": {
+        "default": 0.5
+      },
+      "group_pricing_rule": {
+        "default": {
+          "reference_video": {
+            "mode": "same_output",
+            "default_seconds": 30,
+            "max_seconds": 30
+          },
+          "billing_mode": "per_second",
+          "base_price": 0.5,
+          "dimensions": {
+            "mode": "per_second",
+            "price": 0.5
           }
         }
       },

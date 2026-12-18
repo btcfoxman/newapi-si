@@ -40,6 +40,7 @@ def verify_video_tasks(si):
 
     for model, base, path, status in [
         ("sd-2-5", imp.LINGYA, "/api/videos", "succeeded"),
+        ("sd-2-6-flash", imp.LINGYA, "/api/videos", "succeeded"),
         ("omni-flash-1.2", imp.FLOW, "/v1/videos", "completed"),
         ("kling-4.0", imp.LEO, "/v1/videos", "succeeded"),
     ]:

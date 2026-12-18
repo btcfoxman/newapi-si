@@ -45,6 +45,15 @@ def main():
                 ready = settings.get("enable_libapi_fallback") and settings.get("libapi_api_key_configured")
                 mapping = settings.get("libapi_fallback_model_map")
             sources[name + "_routes"] = [k for k, v in json.loads(mapping or "{}").items() if ready and v]
+            if name == "lingya":
+                # SD 2.6 launches on CLIAPI before LIBAPI is enabled. Discover
+                # configured live CLI/IJM routes without enabling a provider.
+                for provider, credential in [("cliapi", "cliapi_helper_token_configured"), ("ijmapi", "ijmapi_api_key_configured")]:
+                    if not settings.get("enable_" + provider + "_fallback") or not settings.get(credential):
+                        continue
+                    routes = json.loads(settings.get(provider + "_fallback_model_map") or "{}")
+                    sources[name + "_routes"].extend(k for k, v in routes.items() if k.startswith("sd-2-6") and v)
+                sources[name + "_routes"] = sorted(set(sources[name + "_routes"]))
         elif name == "imgs":
             sources[name] = get(port, "/api/image-rules", env["IMGS_ADMIN_TOKEN"])["models"]
             settings = get(port, "/api/settings", env["IMGS_ADMIN_TOKEN"])

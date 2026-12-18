@@ -1,6 +1,12 @@
 // Fixed public presets. Each model has one resolution and one per-second rate.
 // Values are minimum duration, maximum duration, resolution and reference limit.
 const presets = {
+  "sd-2-6": [4, 30, "720p", 30],
+  "sd-2-6-1080p": [4, 30, "1080p", 30],
+  "sd-2-6-4k": [4, 30, "4k", 30],
+  "sd-2-6-flash": [4, 30, "720p", 30],
+  "sd-2-6-flash-1080p": [4, 30, "1080p", 30],
+
   "sd-2-0": [4, 15, "720p", 15],
   "sd-2-0-480p": [4, 15, "480p", 15],
   "sd-2-0-1080p": [4, 15, "1080p", 15],
@@ -33,7 +39,7 @@ const presets = {
 };
 
 export const meta = {
-  apiVersion: 1, key: "si-video", version: "1.0.0", author: {name: "IAPI"},
+  apiVersion: 1, key: "si-video", version: "1.0.1", author: {name: "IAPI"},
   name: "IAPI Video",
   description: {en: "Video generation with fixed resolution presets", zh: "按预设分辨率生成视频"},
   models: Object.keys(presets), protocols: ["openai_video"], fetchMode: "per_task",
@@ -87,8 +93,13 @@ function payload(model, raw) {
         if (value === undefined) continue;
         const urls = Array.isArray(value) ? value : [value];
         body[key] = (body[key] || []).concat(urls.map(mediaURL));
-        if (body[key].length > (kind === "image" ? 50 : 10)) throw new Error("Too many references");
+        const limit = model.startsWith("sd-2-6") ? (model.includes("flash") ? (kind === "image" ? 10 : 5) : (kind === "image" ? 30 : 10)) : (kind === "image" ? 50 : 10);
+        if (body[key].length > limit) throw new Error("Too many references");
       }
+    }
+    if (model.startsWith("sd-2-6") && source.mode !== undefined) {
+      if (!["t2v", "i2v", "i2v_first_last", "reference_material", "reference_images", "m2v"].includes(source.mode)) throw new Error("Unsupported Seedance 2.6 mode");
+      body.mode = source.mode;
     }
     for (const frame of ["first_frame", "last_frame"]) {
       const url = source[frame + "_url"] || source[frame];
