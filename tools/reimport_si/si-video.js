@@ -1,6 +1,7 @@
 // Fixed public presets. Each model has one resolution and one per-second rate.
 // Values are minimum duration, maximum duration, resolution and reference limit.
 const presets = {
+  "muse-video-2": [4, 30, "720p", 30],
   "sd-2-6": [4, 30, "720p", 30],
   "sd-2-6-1080p": [4, 30, "1080p", 30],
   "sd-2-6-4k": [4, 30, "4k", 30],
@@ -39,7 +40,7 @@ const presets = {
 };
 
 export const meta = {
-  apiVersion: 1, key: "si-video", version: "1.0.1", author: {name: "IAPI"},
+  apiVersion: 1, key: "si-video", version: "1.0.2", author: {name: "IAPI"},
   name: "IAPI Video",
   description: {en: "Video generation with fixed resolution presets", zh: "按预设分辨率生成视频"},
   models: Object.keys(presets), protocols: ["openai_video"], fetchMode: "per_task",
@@ -62,10 +63,12 @@ function payload(model, raw) {
     throw new Error("Unsupported video request");
   }
   const body = {model, duration: 5, resolution: preset[2]};
+  const muse = model === "muse-video-2";
   for (const source of [raw.metadata, raw]) {
     if (source === undefined) continue;
     if (!source || typeof source !== "object" || Array.isArray(source)) throw new Error("Invalid metadata");
     if (source.n !== undefined && source.n !== 1 && source.n !== "1") throw new Error("Only one output is supported");
+    if (muse && source.quantity !== undefined && source.quantity !== 1 && source.quantity !== "1") throw new Error("Only one output is supported");
     for (const seconds of [source.seconds, source.duration]) {
       if (seconds === undefined) continue;
       if (!(Number.isInteger(seconds) || (typeof seconds === "string" && /^[1-9][0-9]?$/.test(seconds))) ||
@@ -93,7 +96,7 @@ function payload(model, raw) {
         if (value === undefined) continue;
         const urls = Array.isArray(value) ? value : [value];
         body[key] = (body[key] || []).concat(urls.map(mediaURL));
-        const limit = model.startsWith("sd-2-6") ? (model.includes("flash") ? (kind === "image" ? 10 : 5) : (kind === "image" ? 30 : 10)) : (kind === "image" ? 50 : 10);
+        const limit = muse ? (kind === "image" ? 20 : 5) : model.startsWith("sd-2-6") ? (model.includes("flash") ? (kind === "image" ? 10 : 5) : (kind === "image" ? 30 : 10)) : (kind === "image" ? 50 : 10);
         if (body[key].length > limit) throw new Error("Too many references");
       }
     }
@@ -101,10 +104,20 @@ function payload(model, raw) {
       if (!["t2v", "i2v", "i2v_first_last", "reference_material", "reference_images", "m2v"].includes(source.mode)) throw new Error("Unsupported Seedance 2.6 mode");
       body.mode = source.mode;
     }
+    if (muse && source.mode !== undefined) {
+      if (!["t2v", "reference_material", "reference_images", "generate", "m2v"].includes(source.mode)) throw new Error("Unsupported Muse Video 2 mode");
+      body.mode = source.mode;
+    }
     for (const frame of ["first_frame", "last_frame"]) {
       const url = source[frame + "_url"] || source[frame];
+      if (muse && url) throw new Error("Muse Video 2 does not support first or last frames");
       if (url) body[frame + "_url"] = mediaURL(url);
     }
+  }
+  if (muse) {
+    if ((body.prompt || "").length > 32000) throw new Error("Prompt exceeds 32000 characters");
+    if (body.aspect_ratio && !["16:9", "9:16", "4:3", "3:4", "1:1", "21:9"].includes(body.aspect_ratio)) throw new Error("Unsupported Muse Video 2 aspect ratio");
+    if (body.mode === "t2v" && ["image", "video", "audio"].some(kind => (body[kind + "_urls"] || []).length)) throw new Error("Text-to-video does not accept references");
   }
   delete body.seconds;
   return body;
