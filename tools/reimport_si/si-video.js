@@ -1,7 +1,7 @@
 // Fixed public presets. Each model has one resolution and one per-second rate.
 // Values are minimum duration, maximum duration, resolution and reference limit.
 const presets = {
-  "muse-video-2": [4, 30, "720p", 30],
+  "muse-video-2": [5, 30, "720p", 30],
   "sd-2-6": [4, 30, "720p", 30],
   "sd-2-6-1080p": [4, 30, "1080p", 30],
   "sd-2-6-4k": [4, 30, "4k", 30],

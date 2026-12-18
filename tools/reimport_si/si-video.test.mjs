@@ -32,22 +32,22 @@ test('existing model preset and reservation remain unchanged',()=>{
 });
 
 test('Muse Video 2 routes to Leo and settles only trusted reference usage',()=>{
- const ctx={model:'muse-video-2',baseUrl:'https://leo.example.test',apiKey:'fixture',requestBody:{prompt:'Ocean',seconds:'4',resolution:'720p',video_urls:['https://example.test/v.mp4']}};
+ const ctx={model:'muse-video-2',baseUrl:'https://leo.example.test',apiKey:'fixture',requestBody:{prompt:'Ocean',seconds:'5',resolution:'720p',video_urls:['https://example.test/v.mp4']}};
  assert.ok(plugin.meta.models.includes(ctx.model));
  assert.equal(plugin.buildSubmitRequest(ctx).url,'https://leo.example.test/v1/videos');
  assert.equal(plugin.buildSubmitRequest(ctx).body.mode,undefined);
  Object.assign(ctx,plugin.parseSubmitResponse(ctx,{body:{id:'fixture-muse'}}));
- assert.deepEqual(ctx.state,{seconds:4,references:1,input_video_seconds:30});
+ assert.deepEqual(ctx.state,{seconds:5,references:1,input_video_seconds:30});
  const body={id:ctx.taskId,status:'succeeded',video_url:'https://example.test/out.mp4',billing_usage:{version:1,input_video_seconds:4.065,input_video_seconds_source:'verified'}};
  assert.equal(plugin.parseTaskResult(ctx,body).status,'SUCCESS');
- assert.deepEqual(plugin.extractUsageOnComplete(ctx,{status:'SUCCESS'},body),{seconds:4,input_video_seconds:4.065});
+ assert.deepEqual(plugin.extractUsageOnComplete(ctx,{status:'SUCCESS'},body),{seconds:5,input_video_seconds:4.065});
  body.billing_usage.input_video_seconds_source='request';
  assert.equal(plugin.parseTaskResult(ctx,body).status,'FAILURE');
 });
 
 test('Muse Video 2 rejects unsupported modes, resolutions, durations and references',()=>{
  const ctx={model:'muse-video-2',baseUrl:'https://leo.example.test',apiKey:'fixture'};
- for(const requestBody of [{duration:3},{duration:31},{resolution:'1080p'},{mode:'i2v_first_last'},{first_frame:'https://example.test/a.png'},{quantity:2},{video_urls:Array(6).fill('https://example.test/v.mp4')},{image_urls:Array(21).fill('https://example.test/a.png')},{audio_urls:Array(6).fill('https://example.test/a.mp3')},{mode:'t2v',image_urls:['https://example.test/a.png']}]) {
+ for(const requestBody of [{duration:3},{duration:4},{duration:31},{resolution:'1080p'},{mode:'i2v_first_last'},{first_frame:'https://example.test/a.png'},{quantity:2},{video_urls:Array(6).fill('https://example.test/v.mp4')},{image_urls:Array(21).fill('https://example.test/a.png')},{audio_urls:Array(6).fill('https://example.test/a.mp3')},{mode:'t2v',image_urls:['https://example.test/a.png']}]) {
   assert.throws(()=>plugin.buildSubmitRequest({...ctx,requestBody}));
  }
  const req=plugin.buildSubmitRequest({...ctx,requestBody:{mode:'reference_material',image_urls:Array(20).fill('https://example.test/a.png'),video_urls:Array(5).fill('https://example.test/v.mp4'),audio_urls:Array(5).fill('https://example.test/a.mp3')}});

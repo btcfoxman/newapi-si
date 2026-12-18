@@ -2170,7 +2170,7 @@
     },
     {
       "model_name": "muse-video-2",
-      "description": "Muse Video 2 generates 720p video in 4-30 seconds from text or multimodal references. Up to 20 images, 5 videos and 5 audio clips; each reference video is at least 4 seconds and their total is at most 30 seconds. Supports OpenAI/Sora. Reference video is billed at the output rate.",
+      "description": "Muse Video 2 generates 720p video in 5-30 seconds from text or multimodal references. Up to 20 images, 5 videos and 5 audio clips; each reference video is at least 4 seconds and their total is at most 30 seconds. Supports OpenAI/Sora. Reference video is billed at the output rate.",
       "icon": "Meta.Color",
       "tags": "Video",
       "vendor_id": 17,
