@@ -2167,6 +2167,43 @@
       "supported_endpoint_types": [
         "openai-video"
       ]
+    },
+    {
+      "model_name": "muse-video-2",
+      "description": "Muse Video 2 generates 720p video in 4-30 seconds from text or multimodal references. Up to 20 images, 5 videos and 5 audio clips; each reference video is at least 4 seconds and their total is at most 30 seconds. Supports OpenAI/Sora and Ark. Reference video is billed at the output rate.",
+      "icon": "Meta.Color",
+      "tags": "Video",
+      "vendor_id": 17,
+      "quota_type": 1,
+      "model_ratio": 0,
+      "model_price": 0.15,
+      "group_model_price": {
+        "default": 0.15
+      },
+      "group_pricing_rule": {
+        "default": {
+          "billing_mode": "per_second",
+          "base_price": 0.15,
+          "ignore_other_ratios": true,
+          "reference_video": {
+            "mode": "same_output",
+            "default_seconds": 30,
+            "max_seconds": 30
+          },
+          "dimensions": {
+            "mode": "per_second",
+            "price": 0.15
+          }
+        }
+      },
+      "owner_by": "",
+      "completion_ratio": 0,
+      "enable_groups": [
+        "default"
+      ],
+      "supported_endpoint_types": [
+        "openai-video"
+      ]
     }
   ],
   "group_ratio": {

@@ -45,6 +45,13 @@ def main():
                 ready = settings.get("enable_libapi_fallback") and settings.get("libapi_api_key_configured")
                 mapping = settings.get("libapi_fallback_model_map")
             sources[name + "_routes"] = [k for k, v in json.loads(mapping or "{}").items() if ready and v]
+            if name == "leo":
+                for provider in ("sdhapi", "sdmapi"):
+                    if not settings.get(provider+"_channel_enabled"):
+                        continue
+                    routes=json.loads(settings.get(provider+"_model_map") or "{}")
+                    sources[name+"_routes"].extend(k for k,v in routes.items() if k=="muse-video-2" and v)
+                sources[name+"_routes"]=sorted(set(sources[name+"_routes"]))
             if name == "lingya":
                 # SD 2.6 launches on CLIAPI before LIBAPI is enabled. Discover
                 # configured live CLI/IJM routes without enabling a provider.
