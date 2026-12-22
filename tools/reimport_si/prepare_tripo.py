@@ -57,7 +57,7 @@ if __name__ == "__main__":
     if len(sys.argv) == 2:
         raw = Path(sys.argv[1]).read_bytes()
     else:
-        with urllib.request.urlopen("https://www.newapi.ai/api/v1/community/files/" + DIGEST, timeout=30) as response:
+        with urllib.request.urlopen("https://raw.githubusercontent.com/ByAiden/newapi-tripo-plugin/e9514d8426fe3cdbffe621d9bea5078da518fae7/plugin.js", timeout=30) as response:
             raw = response.read()
     result = adapt(raw)
     Path(__file__).with_name("tripo.js").write_bytes(result)
