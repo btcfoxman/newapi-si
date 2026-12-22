@@ -25,6 +25,8 @@ def adapt(raw):
     meta.update(models=MODELS, baseUrl="https://leo2api.overseasapi.com",
                 description={"en": "GLB generation from text or one image", "zh": "文生或单图生成 GLB 模型"})
     meta.pop("usageExamples", None)
+    meta["usageSchema"] = {"requests": {"type": "number", "unit": "request",
+        "description": {"en": "One 3D generation", "zh": "一次三维生成"}}}
     meta["routes"] = [meta["routes"][0], meta["routes"][1], meta["routes"][-1]]
     meta["routes"][0]["models"] = MODELS[1:]
     meta["routes"][1]["models"] = MODELS
@@ -49,7 +51,17 @@ def adapt(raw):
 """ + source[end:]
     start = source.index("export function extractUsage(ctx)")
     end = source.index("export function buildQueryRequest", start)
-    source = source[:start] + "export function extractUsage(ctx) { return null; }\n\n" + source[end:]
+    source = source[:start] + "export function extractUsage(ctx) { return ctx.usagePurpose === \"billing_ratios\" ? null : {requests: 1}; }\n\n" + source[end:]
+    start = source.index("export function extractUsageOnComplete(")
+    end = source.index("export function listArtifacts", start)
+    source = source[:start] + """export function extractUsageOnComplete(task, result, body) {
+  if (result.status !== "SUCCESS") return null;
+  const data = taskObject(body);
+  if (!data || data.task_id !== task.taskId || data.status !== "success") throw new Error("Invalid 3D receipt");
+  return {requests: 1};
+}
+
+""" + source[end:]
     return source.encode()
 
 

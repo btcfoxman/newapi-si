@@ -108,6 +108,8 @@ def billing_expression(row):
         if rule.get("reference_video", {}).get("mode") == "same_output":
             terms.append(f'u("input_video_seconds") * {number(price)}')
         return f'tier("video", {" + ".join(terms)})'
+    if row["tags"] == "3D":
+        return f'tier("request", u("requests") * {number(price)})'
     if row["tags"] == "Music":
         return f'tier("music", u("requests") * {number(price)})'
     return f'tier("request", fixed({number(price)}))'
@@ -171,7 +173,7 @@ LEO = "https://leo2api.overseasapi.com"
 LINGYA = "https://ly2api.overseasapi.com"
 FLOW = "https://flow2api.aiid.edu.kg"
 TRIPO_MODELS = frozenset(("sd3d-3.0", "tripo-p2", "tripo-v3.1", "hyper-rodin-2.5"))
-TRIPO_SHA256 = "5223364de7f2390d6533de248e55e099136b7533bf84bf4573c079f30076d130"
+TRIPO_SHA256 = "16724ca3d5a3428ec6cf7f31a39565994e66a1bb71493999f727d0d7f5037c09"
 TRIPO_KEY = "byaiden_tripo"
 VIDEO_PLUGIN = ROOT / "si-video.js"
 # Public IDs with verified Leo media-task contracts. Pin the actual source

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { createHash } from "node:crypto";
 const raw = fs.readFileSync(new URL("tripo.js", import.meta.url));
-assert.equal(createHash("sha256").update(raw).digest("hex"), "5223364de7f2390d6533de248e55e099136b7533bf84bf4573c079f30076d130");
+assert.equal(createHash("sha256").update(raw).digest("hex"), "16724ca3d5a3428ec6cf7f31a39565994e66a1bb71493999f727d0d7f5037c09");
 const plugin = await import("data:text/javascript;base64," + raw.toString("base64"));
 assert.equal(plugin.meta.routes.length, 3);
 for (const route of plugin.meta.routes.filter(r => r.type === "submit")) {
@@ -15,7 +15,8 @@ for (const route of plugin.meta.routes.filter(r => r.type === "submit")) {
     assert.equal(submit.url,ctx.baseUrl+route.path);
     assert.deepEqual(submit.body,value);
     assert.throws(()=>decode({...value,n:2}));
-    assert.equal(plugin.extractUsage(ctx),null);
+    assert.deepEqual(plugin.extractUsage(ctx),{requests:1});
+    assert.deepEqual(plugin.extractUsageOnComplete({taskId:"test"},{status:"SUCCESS"},{data:{task_id:"test",status:"success"}}),{requests:1});
     assert.equal(plugin.parseTaskResult(ctx,{code:0,data:{status:"success",output:{model_url:"https://example.org/m.glb"}}}).status,"SUCCESS");
   }
 }
