@@ -160,6 +160,25 @@ def verify():
         assert set(plan["channels"]["leo / tripo"]["models"].split(",")) == imp.TRIPO_MODELS
         community = (imp.ROOT / "tripo.community.js").read_text(encoding="utf8")
         si.call("POST", "/api/plugin/task", {"source": community, "enabled": True})
+        from tripo_scope import scoped_plan
+        class ExistingV5:
+            def call(self, *args):
+                return si.call(*args)
+            def all(self, path):
+                return [{"name": "leo / si-video", "remark": "reimport-si:v5", "base_url": imp.LEO,
+                         "status": 1, "models": "muse-video-2"}]
+            def options(self):
+                opts = {**si.options(), **plan["options"]}
+                catalog = json.loads(opts[imp.CATALOG])
+                catalog["data"] = [row for row in catalog["data"] if row["tags"] != "3D"]
+                catalog["vendors"] = [v for v in catalog["vendors"] if v["name"] not in ("Tripo","Hyper3D")]
+                catalog["vendors"].extend([{"id":20, "name":"PixVerse"}, {"id":21, "name":"Midjourney"}])
+                opts[imp.CATALOG] = imp.encode(catalog)
+                return opts
+        scoped = scoped_plan(ExistingV5())
+        assert {p["model_name"] for p in scoped["prices"]} == imp.TRIPO_MODELS
+        assert set(scoped["channels"]) == {"leo / tripo"}
+        assert all(r["vendor_id"] not in (20,21) for r in scoped["catalog"]["data"])
         imp.apply(si, plan, keys, journal, imp.VIDEO_PLUGIN, imp.ROOT / "tripo.js")
         verify_video_tasks(si)
         assert all(key not in journal.read_text() for key in keys.values())
