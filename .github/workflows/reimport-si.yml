@@ -26,7 +26,7 @@ jobs:
         run: |
           set -euo pipefail
           [[ "$IMAGE_COMMIT" =~ ^[0-9a-f]{40}$ ]]
-          docker run -d --name catalog -p 127.0.0.1:3010:3000 -e SQL_DSN=local \
+          docker run -d --name catalog -p 127.0.0.1:3010:3000 -e SQL_DSN=local -e GLOBAL_API_RATE_LIMIT=1200 \
             -e SESSION_SECRET="$(openssl rand -hex 32)" -e GENERATE_DEFAULT_TOKEN=false \
             "ghcr.io/btcfoxman/newapi-si:$IMAGE_COMMIT"
           curl --retry 15 --retry-delay 2 --retry-all-errors -fsS http://127.0.0.1:3010/api/status >/dev/null
