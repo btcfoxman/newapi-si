@@ -1,4 +1,5 @@
 """Exercise a disposable gateway in GitHub Actions without real upstream requests."""
+import json
 import os
 import secrets
 import tempfile
