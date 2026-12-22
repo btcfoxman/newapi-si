@@ -89,7 +89,7 @@ def verify_consolidation(si, inventory, keys, plan):
     imp.consolidate_channels(si, migration)
     current = si.all("/api/channel/")
     assert {r["tag"] for r in current} == {"zc", "imgs", "leo", "lingya", "flow"}
-    assert len(current) == 6 and all(r["group"] == "default" for r in current)
+    assert len(current) == 7 and all(r["group"] == "default" for r in current)
     assert next(r for r in current if r["name"] == "imgs")["models"] == spec["models"]
 
     # The gateway can retain plugin-specific entries after metadata deletion.
@@ -139,7 +139,7 @@ def verify():
         for source in ("flow", "leo_routes", "lingya_routes"):
             inventory[source] = presets
         plan = imp.prepare(si, inventory, keys, imp.PURCHASE_GROUPS)
-        assert len(plan["routes"]) == 4 + 12 + 29
+        assert len(plan["routes"]) == 4 + 12 + len(presets)
         # All six aliases must survive deletion of every legacy channel.
         products = [{"family": name, "model": target, "version": version, "enabled": True,
                      "kind": "video", "resolutions": {"720p": {"mode": "per_second", "reference_mode": "off"}}}
@@ -155,7 +155,10 @@ def verify():
             expected = "lingya" if name.startswith("sd-") else "flow" if name == "omni-flash-1.2" else "leo"
             assert plan["routes"][name][0] == expected
         assert all(plan["routes"][name][0] == "imgs" for name in inventory["image_routes"])
-        imp.apply(si, plan, keys, journal, imp.VIDEO_PLUGIN)
+        inventory["leo_models"] = sorted(imp.TRIPO_MODELS)
+        plan = imp.prepare(si, inventory, keys, imp.PURCHASE_GROUPS)
+        assert set(plan["channels"]["leo / tripo"]["models"].split(",")) == imp.TRIPO_MODELS
+        imp.apply(si, plan, keys, journal, imp.VIDEO_PLUGIN, imp.ROOT / "tripo.js")
         verify_video_tasks(si)
         assert all(key not in journal.read_text() for key in keys.values())
         videos = {r["model_name"] for r in plan["catalog"]["data"] if r["tags"] == "Video"}
@@ -163,7 +166,7 @@ def verify():
         def prices(lang):
             response = requests.get(base + "/api/pricing", params={"lang": lang}, timeout=10)
             result = response.json()
-            assert result["success"] and len(result["data"]) == 81
+            assert result["success"] and len(result["data"]) == 91
             assert result["auto_groups"] == ["default"] and result["group_ratio"] == {"default": 1}
             assert set(result["usable_group"]) == {"default"}
             assert all(m["enable_groups"] == ["default"] for m in result["data"])
@@ -177,7 +180,10 @@ def verify():
                     assert "Ark" not in m["description"] and "DashScope" not in m["description"]
             return {m["model_name"]: m for m in result["data"]}
         rows = prices("en")
-        assert len(rows) == 81 and "gpt-image-2.6" not in rows
+        for name in imp.TRIPO_MODELS:
+            assert rows[name]["available"] and "tripo-image" in rows[name]["supported_endpoint_types"]
+            assert ("tripo-text" in rows[name]["supported_endpoint_types"]) == (name != "sd3d-3.0")
+        assert len(rows) == 91 and "gpt-image-2.6" not in rows
         assert {k for k, m in rows.items() if m["available"]} == set(plan["routes"])
         assert rows["gpt-image-2"]["model_price"] == 0.011
         assert rows["minimax-h3"]["group_model_price"]["default"] == 0.045

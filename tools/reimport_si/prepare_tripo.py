@@ -1,0 +1,64 @@
+"""Adapt ByAiden's community Tripo v1.2.2 to our two Canvas operations.
+
+The marketplace file is fetched by digest. Preserve the native task codec,
+artifact proxy and author attribution. A different release requires review.
+"""
+import hashlib
+import json
+import sys
+import urllib.request
+from pathlib import Path
+
+DIGEST = "72a6c28e84649dd701e35d6468bf47cda4139fc728ed0ec78d727bbb8448114d"
+MODELS = ["sd3d-3.0", "tripo-p2", "tripo-v3.1", "hyper-rodin-2.5"]
+KEY = "byaiden_tripo"
+
+
+def adapt(raw):
+    if hashlib.sha256(raw).hexdigest() != DIGEST:
+        raise ValueError("Community Tripo digest mismatch")
+    source = raw.decode()
+    start = source.index("export const meta = ") + len("export const meta = ")
+    end = source.index(";\n", start)
+    meta = json.loads(source[start:end])
+    assert meta["key"] == KEY and meta["version"] == "1.2.2"
+    meta.update(models=MODELS, baseUrl="https://leo2api.overseasapi.com",
+                description={"en": "GLB generation from text or one image", "zh": "文生或单图生成 GLB 模型"})
+    meta.pop("usageExamples", None)
+    meta["routes"] = [meta["routes"][0], meta["routes"][1], meta["routes"][-1]]
+    meta["routes"][0]["models"] = MODELS[1:]
+    meta["routes"][1]["models"] = MODELS
+    source = source[:start] + json.dumps(meta, ensure_ascii=False, indent=2) + source[end:]
+    source = source.replace("const GENERATION_MODELS = H_MODELS.concat(P_MODELS);",
+                            "const GENERATION_MODELS = " + json.dumps(MODELS) + ";")
+    # No native Tripo credits or processing options apply to these fixed-price SKUs.
+    start = source.index("function tripoRequest(")
+    end = source.index("function storedRequest(", start)
+    source = source[:start] + """function tripoRequest(source, type, model) {
+  if (!plainObject(source) || !GENERATION_MODELS.includes(model) || source.model !== model ||
+      Object.keys(source).length !== 2) throw new Error("invalid 3D model or input");
+  if (type === "text_to_model" && model !== "sd3d-3.0" && typeof source.prompt === "string") {
+    const prompt = source.prompt.trim();
+    if (!prompt || Array.from(prompt).length > 1024 || prompt.includes("\\0")) throw new Error("invalid prompt");
+    return {type, model, prompt};
+  }
+  if (type === "image_to_model") return {type, model, input: imageURL(source.input, "input")};
+  throw new Error("unsupported 3D operation");
+}
+
+""" + source[end:]
+    start = source.index("export function extractUsage(ctx)")
+    end = source.index("export function buildQueryRequest", start)
+    source = source[:start] + "export function extractUsage(ctx) { return null; }\n\n" + source[end:]
+    return source.encode()
+
+
+if __name__ == "__main__":
+    if len(sys.argv) == 2:
+        raw = Path(sys.argv[1]).read_bytes()
+    else:
+        with urllib.request.urlopen("https://www.newapi.ai/api/v1/community/files/" + DIGEST, timeout=30) as response:
+            raw = response.read()
+    result = adapt(raw)
+    Path(__file__).with_name("tripo.js").write_bytes(result)
+    print(hashlib.sha256(result).hexdigest())

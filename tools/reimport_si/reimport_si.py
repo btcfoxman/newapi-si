@@ -170,6 +170,9 @@ IMGS = "https://imgs2api.aiid.edu.kg"
 LEO = "https://leo2api.overseasapi.com"
 LINGYA = "https://ly2api.overseasapi.com"
 FLOW = "https://flow2api.aiid.edu.kg"
+TRIPO_MODELS = frozenset(("sd3d-3.0", "tripo-p2", "tripo-v3.1", "hyper-rodin-2.5"))
+TRIPO_SHA256 = "5223364de7f2390d6533de248e55e099136b7533bf84bf4573c079f30076d130"
+TRIPO_KEY = "byaiden_tripo"
 VIDEO_PLUGIN = ROOT / "si-video.js"
 # Public IDs with verified Leo media-task contracts. Pin the actual source
 # and revision independently of gateway channel history and inventory order.
@@ -220,6 +223,8 @@ def plan_routes(catalog, inventory, zcapi):
             routes[name] = ("imgs", IMGS, 1, None)
     # A raw model listing does not prove that an async task will return
     # measured usage. Require the deployed contract and its exact resolution.
+    for name in TRIPO_MODELS.intersection(inventory["leo_models"], rows):
+        routes[name] = ("leo", LEO, 61, None)
     for product in inventory["leo"]:
         name, target = product["family"], product["model"]
         if not product["enabled"] or target not in inventory["leo_models"]:
@@ -282,7 +287,7 @@ def channel_specs(catalog, routes):
         if tag == "zc":
             key = "zc / GPT" if family == "gpt" else "zc / Claude"
         elif family == "leo":
-            key = "leo / media-task" if target else "leo / si-video"
+            key = "leo / tripo" if name in TRIPO_MODELS else "leo / media-task" if target else "leo / si-video"
         spec = specs.setdefault(key, {"tag": tag, "remark": OWNER, "name": key, "type": kind,
                                       "base_url": base, "group": "default",
                                       "models": [], "model_mapping": {}})
@@ -291,7 +296,7 @@ def channel_specs(catalog, routes):
             spec["setting"] = encode({"task_plugin_key": "media-task"})
             spec["model_mapping"][name] = target
         elif kind == 61:
-            spec["setting"] = encode({"task_plugin_key": "si-video"})
+            spec["setting"] = encode({"task_plugin_key": TRIPO_KEY if name in TRIPO_MODELS else "si-video"})
     for spec in specs.values():
         spec["models"] = ",".join(sorted(spec["models"]))
         spec["model_mapping"] = encode(spec["model_mapping"])
@@ -404,7 +409,7 @@ def price_updates(catalog, routes, snapshot):
     rows = {row["model_name"]: row for row in catalog["data"]}
     for name, row in rows.items():
         route = routes.get(name)
-        if not route and row["tags"] in ("Music", "Video"):
+        if not route and row["tags"] in ("Music", "Video", "3D"):
             # Usage facts cannot be priced until there is a compatible route.
             continue
         target = (route and route[3]) or name
@@ -414,7 +419,7 @@ def price_updates(catalog, routes, snapshot):
         desired = {**before, MODE: "tiered_expr", EXPR: expression}
         if route and route[2] == 61 and not route[3]:
             key = "billing_setting.plugin_billing_expr"
-            desired[key] = {**before.get(key, {}), "si-video": expression}
+            desired[key] = {**before.get(key, {}), (TRIPO_KEY if name in TRIPO_MODELS else "si-video"): expression}
         if target != name:
             if "seconds" not in old.get("usage_schema", {}):
                 raise ValueError("Missing verified usage for " + name)
@@ -445,7 +450,7 @@ def prepare(si, inventory, keys, purchase_groups, *, consolidate=False):
     # The square uses the advertised endpoints for cards, filters and details.
     # Keep pending videos in the catalog without advertising a submission path.
     for row in catalog["data"]:
-        if row["tags"] == "Video" and row["model_name"] not in routes:
+        if row["tags"] in {"Video", "3D"} and row["model_name"] not in routes:
             row["supported_endpoint_types"] = []
     specs = channel_specs(catalog, routes)
     existing = {c["name"]: c for c in channels if c.get("remark") == OWNER}
@@ -589,6 +594,28 @@ def alias_price_updates(si, routes, pending=()):
     return changes
 
 
+def install_tripo(si, history, save, artifact):
+    if not artifact or hashlib.sha256(artifact.read_bytes()).hexdigest() != TRIPO_SHA256:
+        raise ValueError("Provide the verified community Tripo artifact from Actions")
+    source = artifact.read_text(encoding="utf8")
+    url = "/api/plugin/task/" + TRIPO_KEY
+    if any(row["meta"]["key"] == TRIPO_KEY for row in si.call("GET", "/api/plugin/task")):
+        if si.call("GET", url)["source"] != source:
+            raise ValueError("A different Tripo plugin is installed")
+        if not si.call("GET", url)["plugin"]["enabled"]:
+            history["tripo_enabled"] = True
+            save()
+            si.call("POST", url + "/status", {"enabled": True})
+    else:
+        history["tripo_enabled"] = True
+        save()
+        si.call("POST", "/api/plugin/task", {"source": source, "enabled": True,
+                "remark": OWNER, "sourceSha256": TRIPO_SHA256})
+    installed = si.call("GET", url)
+    if installed["source"] != source or not installed["plugin"]["enabled"] or set(installed["meta"]["models"]) != TRIPO_MODELS:
+        raise ValueError("Tripo plugin verification failed")
+
+
 def install_video_plugin(si, history, save, artifact):
     source = artifact.read_bytes()
     if source != VIDEO_PLUGIN.read_bytes():
@@ -616,7 +643,7 @@ def install_video_plugin(si, history, save, artifact):
         raise ValueError("Video plugin verification failed")
 
 
-def apply(si, plan, keys, journal, artifact=None):
+def apply(si, plan, keys, journal, artifact=None, tripo_artifact=None):
     # Save a rollback record before any write. No channel keys, session data or
     # unrelated site settings are included in the journal.
     history = {"before": plan["before"], "after": plan["options"], "prices": list(plan["prices"]),
@@ -636,10 +663,12 @@ def apply(si, plan, keys, journal, artifact=None):
 
     if journal.exists():
         raise ValueError("Refusing to replace a rollback journal")
-    direct = {m for m, r in plan["routes"].items() if r[2] == 61 and not r[3]}
+    direct = {m for m, r in plan["routes"].items() if r[2] == 61 and not r[3]} - TRIPO_MODELS
     if direct and not artifact:
         raise ValueError("Provide the verified si-video.js workflow artifact")
     save()
+    if TRIPO_MODELS.intersection(plan["routes"]):
+        install_tripo(si, history, save, tripo_artifact)
     if direct:
         install_video_plugin(si, history, save, artifact)
         models = si.call("GET", "/api/plugin/task/si-video")["meta"]["models"]
@@ -742,6 +771,11 @@ def rollback(si, journal):
     for meta in history["metadata"]:
         if si.call("GET", "/api/models/" + str(meta["id"]))["model_name"] == meta["name"]:
             si.call("PUT", "/api/models/?status_only=true", {"id": meta["id"], "status": 0})
+    if history.get("tripo_enabled") and any(p["meta"]["key"] == TRIPO_KEY for p in si.call("GET", "/api/plugin/task")):
+        url = "/api/plugin/task/" + TRIPO_KEY
+        if hashlib.sha256(si.call("GET", url)["source"].encode()).hexdigest() != TRIPO_SHA256:
+            raise ValueError("Tripo plugin changed since import")
+        si.call("POST", url + "/status", {"enabled": False})
     if history.get("plugin_hash") and any(p["meta"]["key"] == "si-video" for p in si.call("GET", "/api/plugin/task")):
         plugin = si.call("GET", "/api/plugin/task/si-video")
         if hashlib.sha256(plugin["source"].encode()).hexdigest() != history["plugin_hash"]:
@@ -760,6 +794,7 @@ def main():
                         help="Migrate v2/v3 to upstream tags and delete superseded rows without a journal")
     parser.add_argument("--journal", type=Path)
     parser.add_argument("--video-artifact", type=Path)
+    parser.add_argument("--tripo-artifact", type=Path)
     parser.add_argument("--rollback", action="store_true")
     args = parser.parse_args()
     si = Gateway(os.environ["NEWAPI_SI_BASE"], os.environ["NEWAPI_SI_USER_ID"], os.environ["NEWAPI_SI_TOKEN"])
@@ -789,7 +824,7 @@ def main():
     if args.apply:
         if any(not keys[route[0]] for route in plan["routes"].values()):
             raise ValueError("Missing source API keys")
-        apply(si, plan, keys, args.journal, args.video_artifact)
+        apply(si, plan, keys, args.journal, args.video_artifact, args.tripo_artifact)
 
 
 if __name__ == "__main__":

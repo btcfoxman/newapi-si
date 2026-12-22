@@ -2204,6 +2204,125 @@
       "supported_endpoint_types": [
         "openai-video"
       ]
+    },
+    {
+      "model_name": "sd3d-3.0",
+      "description": "sd3d-3.0 generates a textured GLB from one image.",
+      "icon": "ByteDance.Color",
+      "tags": "3D",
+      "vendor_id": 1,
+      "quota_type": 1,
+      "model_ratio": 0,
+      "model_price": 6.5,
+      "group_model_price": {
+        "default": 6.5
+      },
+      "group_pricing_rule": {
+        "default": {
+          "billing_mode": "per_call",
+          "base_price": 6.5,
+          "ignore_other_ratios": true
+        }
+      },
+      "owner_by": "",
+      "completion_ratio": 0,
+      "enable_groups": [
+        "default"
+      ],
+      "supported_endpoint_types": [
+        "tripo-image",
+        "tripo-query"
+      ]
+    },
+    {
+      "model_name": "tripo-p2",
+      "description": "tripo-p2 generates a textured GLB from text or one image.",
+      "icon": "Tripo.Color",
+      "tags": "3D",
+      "vendor_id": 20,
+      "quota_type": 1,
+      "model_ratio": 0,
+      "model_price": 5.3,
+      "group_model_price": {
+        "default": 5.3
+      },
+      "group_pricing_rule": {
+        "default": {
+          "billing_mode": "per_call",
+          "base_price": 5.3,
+          "ignore_other_ratios": true
+        }
+      },
+      "owner_by": "",
+      "completion_ratio": 0,
+      "enable_groups": [
+        "default"
+      ],
+      "supported_endpoint_types": [
+        "tripo-text",
+        "tripo-image",
+        "tripo-query"
+      ]
+    },
+    {
+      "model_name": "tripo-v3.1",
+      "description": "tripo-v3.1 generates a textured GLB from text or one image.",
+      "icon": "Tripo.Color",
+      "tags": "3D",
+      "vendor_id": 20,
+      "quota_type": 1,
+      "model_ratio": 0,
+      "model_price": 1.8,
+      "group_model_price": {
+        "default": 1.8
+      },
+      "group_pricing_rule": {
+        "default": {
+          "billing_mode": "per_call",
+          "base_price": 1.8,
+          "ignore_other_ratios": true
+        }
+      },
+      "owner_by": "",
+      "completion_ratio": 0,
+      "enable_groups": [
+        "default"
+      ],
+      "supported_endpoint_types": [
+        "tripo-text",
+        "tripo-image",
+        "tripo-query"
+      ]
+    },
+    {
+      "model_name": "hyper-rodin-2.5",
+      "description": "hyper-rodin-2.5 generates a textured GLB from text or one image.",
+      "icon": "Hyper3D",
+      "tags": "3D",
+      "vendor_id": 21,
+      "quota_type": 1,
+      "model_ratio": 0,
+      "model_price": 3.3,
+      "group_model_price": {
+        "default": 3.3
+      },
+      "group_pricing_rule": {
+        "default": {
+          "billing_mode": "per_call",
+          "base_price": 3.3,
+          "ignore_other_ratios": true
+        }
+      },
+      "owner_by": "",
+      "completion_ratio": 0,
+      "enable_groups": [
+        "default"
+      ],
+      "supported_endpoint_types": [
+        "tripo-text",
+        "tripo-image",
+        "tripo-query"
+      ]
     }
   ],
   "group_ratio": {
@@ -2247,6 +2366,18 @@
     "suno-submit-music": {
       "path": "/suno/submit/music",
       "method": "POST"
+    },
+    "tripo-image": {
+      "path": "/v3/generation/image-to-model",
+      "method": "POST"
+    },
+    "tripo-text": {
+      "path": "/v3/generation/text-to-model",
+      "method": "POST"
+    },
+    "tripo-query": {
+      "path": "/v3/tasks/{task_id}",
+      "method": "GET"
     }
   },
   "usable_group": {
@@ -2344,6 +2475,18 @@
       "name": "SandAI",
       "description": "Managed by LiteLLM fallback importer",
       "icon": "SandAI"
+    },
+    {
+      "id": 20,
+      "name": "Tripo",
+      "description": "3D",
+      "icon": "Tripo.Color"
+    },
+    {
+      "id": 21,
+      "name": "Hyper3D",
+      "description": "3D",
+      "icon": "Hyper3D"
     }
   ]
 }
