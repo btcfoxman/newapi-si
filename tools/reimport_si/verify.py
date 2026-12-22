@@ -158,6 +158,8 @@ def verify():
         inventory["leo_models"] = sorted(imp.TRIPO_MODELS)
         plan = imp.prepare(si, inventory, keys, imp.PURCHASE_GROUPS)
         assert set(plan["channels"]["leo / tripo"]["models"].split(",")) == imp.TRIPO_MODELS
+        community = (imp.ROOT / "tripo.community.js").read_text(encoding="utf8")
+        si.call("POST", "/api/plugin/task", {"source": community, "enabled": True})
         imp.apply(si, plan, keys, journal, imp.VIDEO_PLUGIN, imp.ROOT / "tripo.js")
         verify_video_tasks(si)
         assert all(key not in journal.read_text() for key in keys.values())
@@ -205,6 +207,7 @@ def verify():
         assert not again["options"] and not again["prices"]
         assert again["existing"].keys() == plan["channels"].keys()
         imp.rollback(si, journal)
+        assert si.call("GET", "/api/plugin/task/" + imp.TRIPO_KEY)["source"] == community
         assert not si.options().get(imp.CATALOG)
         assert not any(c["status"] == 1 for c in si.all("/api/channel/"))
         print("Catalog, pricing, languages, idempotency and rollback verified")

@@ -173,7 +173,7 @@ LEO = "https://leo2api.overseasapi.com"
 LINGYA = "https://ly2api.overseasapi.com"
 FLOW = "https://flow2api.aiid.edu.kg"
 TRIPO_MODELS = frozenset(("sd3d-3.0", "tripo-p2", "tripo-v3.1", "hyper-rodin-2.5"))
-TRIPO_SHA256 = "d669ec8bf020fe65962326ef40b31132f645c118e61a9adcdedcf5614b784287"
+TRIPO_SHA256 = "360e572b2b9e55047f1fefcc9dd7d05351c30a0d22bea40a32fbde878cb2cb30"
 TRIPO_KEY = "byaiden_tripo"
 VIDEO_PLUGIN = ROOT / "si-video.js"
 # Public IDs with verified Leo media-task contracts. Pin the actual source
@@ -602,8 +602,19 @@ def install_tripo(si, history, save, artifact):
     source = artifact.read_text(encoding="utf8")
     url = "/api/plugin/task/" + TRIPO_KEY
     if any(row["meta"]["key"] == TRIPO_KEY for row in si.call("GET", "/api/plugin/task")):
-        if si.call("GET", url)["source"] != source:
-            raise ValueError("A different Tripo plugin is installed")
+        old = si.call("GET", url)
+        if old["source"] != source:
+            from prepare_tripo import DIGEST
+            state = next(p for p in si.call("GET", "/api/plugin/task") if p["meta"]["key"] == TRIPO_KEY)
+            if (hashlib.sha256(old["source"].encode()).hexdigest() != DIGEST
+                    or state["in_flight_count"] or state["channel_count"]):
+                raise ValueError("Review installed Tripo version or active channels before switching")
+            history["tripo_prior"] = old["meta"]["version"]
+            save()
+            upload = si.call("PUT", "/api/plugin/task", {"source": source, "enabled": True,
+                "remark": OWNER, "sourceSha256": TRIPO_SHA256})
+            if not upload["plugin"]["active"]:
+                si.call("POST", url + "/activate", {"version": upload["plugin"]["version"]})
         if not si.call("GET", url)["plugin"]["enabled"]:
             history["tripo_enabled"] = True
             save()
@@ -778,6 +789,11 @@ def rollback(si, journal):
         if hashlib.sha256(si.call("GET", url)["source"].encode()).hexdigest() != TRIPO_SHA256:
             raise ValueError("Tripo plugin changed since import")
         si.call("POST", url + "/status", {"enabled": False})
+    if history.get("tripo_prior"):
+        url = "/api/plugin/task/" + TRIPO_KEY
+        active = si.call("GET", url)
+        if hashlib.sha256(active["source"].encode()).hexdigest() == TRIPO_SHA256:
+            si.call("POST", url + "/activate", {"version": history["tripo_prior"]})
     if history.get("plugin_hash") and any(p["meta"]["key"] == "si-video" for p in si.call("GET", "/api/plugin/task")):
         plugin = si.call("GET", "/api/plugin/task/si-video")
         if hashlib.sha256(plugin["source"].encode()).hexdigest() != history["plugin_hash"]:

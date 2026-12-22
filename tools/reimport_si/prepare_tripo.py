@@ -22,7 +22,7 @@ def adapt(raw):
     end = source.index(";\n", start)
     meta = json.loads(source[start:end])
     assert meta["key"] == KEY and meta["version"] == "1.2.2"
-    meta.update(models=MODELS, baseUrl="https://leo2api.overseasapi.com",
+    meta.update(version="1.2.2+canvas.1", models=MODELS, baseUrl="https://leo2api.overseasapi.com",
                 description={"en": "GLB generation from text or one image", "zh": "文生或单图生成 GLB 模型"})
     meta.pop("usageExamples", None)
     meta["usageSchema"] = {"requests": {"type": "number", "unit": "count",
@@ -71,6 +71,7 @@ if __name__ == "__main__":
     else:
         with urllib.request.urlopen("https://raw.githubusercontent.com/ByAiden/newapi-tripo-plugin/e9514d8426fe3cdbffe621d9bea5078da518fae7/plugin.js", timeout=30) as response:
             raw = response.read()
+    Path(__file__).with_name("tripo.community.js").write_bytes(raw)
     result = adapt(raw)
     Path(__file__).with_name("tripo.js").write_bytes(result)
     print(hashlib.sha256(result).hexdigest())
