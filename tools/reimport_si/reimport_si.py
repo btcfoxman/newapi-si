@@ -723,6 +723,12 @@ def apply(si, plan, keys, journal, artifact=None, tripo_artifact=None):
                 "endpoints": encode({k: catalog["supported_endpoint"][k] for k in endpoints})}
         old = originals.get(name)
         if old:
+            if (name == "sd3d-3.0" and old.get("description") == "sd3d-3.0 generates a textured GLB from one image."
+                    and all(old.get(k) == v for k, v in meta.items() if k != "description")):
+                history["seed3d_description"] = {"id": old["id"], "before": old["description"], "after": meta["description"]}
+                save()
+                si.call("PUT", "/api/models/", {**meta, "id": old["id"]})
+                old = si.call("GET", "/api/models/" + str(old["id"]))
             if any(old.get(k) != v for k, v in meta.items()):
                 raise ValueError("Metadata already exists and differs for " + name)
             continue
@@ -784,6 +790,12 @@ def rollback(si, journal):
     for key, value in reversed(history["before"].items()):
         if options.get(key, "") != value:
             si.call("PUT", "/api/option/", {"key": key, "value": value})
+    if item := history.get("seed3d_description"):
+        current = si.call("GET", "/api/models/" + str(item["id"]))
+        if current["model_name"] != "sd3d-3.0" or current["description"] not in (item["before"], item["after"]):
+            raise ValueError("Seed3D metadata changed since import")
+        if current["description"] == item["after"]:
+            si.call("PUT", "/api/models/", {**current, "description": item["before"]})
     for meta in history["metadata"]:
         if si.call("GET", "/api/models/" + str(meta["id"]))["model_name"] == meta["name"]:
             si.call("PUT", "/api/models/?status_only=true", {"id": meta["id"], "status": 0})
