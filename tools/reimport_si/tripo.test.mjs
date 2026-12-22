@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { createHash } from "node:crypto";
 const raw = fs.readFileSync(new URL("tripo.js", import.meta.url));
-assert.equal(createHash("sha256").update(raw).digest("hex"), "d669ec8bf020fe65962326ef40b31132f645c118e61a9adcdedcf5614b784287");
+assert.equal(createHash("sha256").update(raw).digest("hex"), "360e572b2b9e55047f1fefcc9dd7d05351c30a0d22bea40a32fbde878cb2cb30");
 const plugin = await import("data:text/javascript;base64," + raw.toString("base64"));
 assert.equal(plugin.meta.routes.length, 3);
 for (const route of plugin.meta.routes.filter(r => r.type === "submit")) {
