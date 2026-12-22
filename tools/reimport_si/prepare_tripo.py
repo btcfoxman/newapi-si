@@ -25,7 +25,7 @@ def adapt(raw):
     meta.update(models=MODELS, baseUrl="https://leo2api.overseasapi.com",
                 description={"en": "GLB generation from text or one image", "zh": "文生或单图生成 GLB 模型"})
     meta.pop("usageExamples", None)
-    meta["usageSchema"] = {"requests": {"type": "number", "unit": "request",
+    meta["usageSchema"] = {"requests": {"type": "number", "unit": "count",
         "description": {"en": "One 3D generation", "zh": "一次三维生成"}}}
     meta["routes"] = [meta["routes"][0], meta["routes"][1], meta["routes"][-1]]
     meta["routes"][0]["models"] = MODELS[1:]
