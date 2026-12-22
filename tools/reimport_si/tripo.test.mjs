@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { createHash } from "node:crypto";
 const raw = fs.readFileSync(new URL("tripo.js", import.meta.url));
-assert.equal(createHash("sha256").update(raw).digest("hex"), "360e572b2b9e55047f1fefcc9dd7d05351c30a0d22bea40a32fbde878cb2cb30");
+assert.equal(createHash("sha256").update(raw).digest("hex"), "a4783bd8a25cb475f62edb64310f7a62303d73d8d33b7102fac1259ac74f0dae");
 const plugin = await import("data:text/javascript;base64," + raw.toString("base64"));
 assert.equal(plugin.meta.routes.length, 3);
 for (const route of plugin.meta.routes.filter(r => r.type === "submit")) {
@@ -21,3 +21,15 @@ for (const route of plugin.meta.routes.filter(r => r.type === "submit")) {
   }
 }
 assert.throws(()=>plugin.native.textToModel({body:{kind:"json",value:{model:"sd3d-3.0",prompt:"cat"}}}));
+
+const decodeImage = (input, model = "sd3d-3.0") => plugin.native.imageToModel({body:{kind:"json",value:{model,input}}});
+const url = "https://example.org/front.jpg";
+for (const input of [{front:url}, {left:url,front:url}, {front:url,back:url,left:url,right:url,top:url,bottom:url}]) {
+  const ctx = {...decodeImage(input),baseUrl:"https://test.example",apiKey:"test"};
+  assert.deepEqual(plugin.buildSubmitRequest(ctx).body, {model:"sd3d-3.0",input});
+  assert.deepEqual(plugin.extractUsage(ctx), {requests:1});
+  assert.throws(()=>decodeImage(input, "tripo-p2"));
+}
+for (const input of [{}, {left:url}, {front:url,top:1}, {front:url,url}, {front:url,other:url}, {front:"file:///x"}]) {
+  assert.throws(()=>decodeImage(input));
+}

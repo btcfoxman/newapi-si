@@ -173,7 +173,8 @@ LEO = "https://leo2api.overseasapi.com"
 LINGYA = "https://ly2api.overseasapi.com"
 FLOW = "https://flow2api.aiid.edu.kg"
 TRIPO_MODELS = frozenset(("sd3d-3.0", "tripo-p2", "tripo-v3.1", "hyper-rodin-2.5"))
-TRIPO_SHA256 = "360e572b2b9e55047f1fefcc9dd7d05351c30a0d22bea40a32fbde878cb2cb30"
+TRIPO_SHA256 = "a4783bd8a25cb475f62edb64310f7a62303d73d8d33b7102fac1259ac74f0dae"
+TRIPO_V1_SHA256 = "360e572b2b9e55047f1fefcc9dd7d05351c30a0d22bea40a32fbde878cb2cb30"
 TRIPO_KEY = "byaiden_tripo"
 VIDEO_PLUGIN = ROOT / "si-video.js"
 # Public IDs with verified Leo media-task contracts. Pin the actual source
@@ -606,8 +607,10 @@ def install_tripo(si, history, save, artifact):
         if old["source"] != source:
             from prepare_tripo import DIGEST
             state = next(p for p in si.call("GET", "/api/plugin/task") if p["meta"]["key"] == TRIPO_KEY)
-            if (hashlib.sha256(old["source"].encode()).hexdigest() != DIGEST
-                    or state["in_flight_count"] or state["channel_count"]):
+            digest = hashlib.sha256(old["source"].encode()).hexdigest()
+            upgrade = digest == TRIPO_V1_SHA256 and set(old["meta"]["models"]) == TRIPO_MODELS
+            if ((not upgrade and (digest != DIGEST or state["channel_count"]))
+                    or state["in_flight_count"] or state["channel_count"] > 1):
                 raise ValueError("Review installed Tripo version or active channels before switching")
             history["tripo_prior"] = old["meta"]["version"]
             save()

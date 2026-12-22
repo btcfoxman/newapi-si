@@ -12,6 +12,7 @@ def scoped_plan(si):
     assert len(rows) == len(r.TRIPO_MODELS) == 4
     existing = {row["model_name"]: row for row in current["data"]}
     changed = {}
+    updated = False
     for row in rows:
         vendor = next(v for v in source["vendors"] if v["id"] == row["vendor_id"])
         match = next((v for v in current["vendors"] if v["name"] == vendor["name"] and
@@ -24,14 +25,18 @@ def scoped_plan(si):
         row["vendor_id"] = match["id"]
         name = row["model_name"]
         if name in existing and existing[name] != row:
-            raise ValueError("Review existing product " + name)
+            if (name != "sd3d-3.0" or existing[name].get("description") != "sd3d-3.0 generates a textured GLB from one image."
+                    or {**existing[name], "description": row["description"]} != row):
+                raise ValueError("Review existing product " + name)
+            existing[name]["description"] = row["description"]
+            updated = True
         if name not in existing:
             current["data"].append(row)
         for key in row["supported_endpoint_types"]:
             endpoint = source["supported_endpoint"][key]
             if current["supported_endpoint"].setdefault(key, endpoint) != endpoint:
                 raise ValueError("Existing endpoint differs: " + key)
-    if any(row["model_name"] not in existing for row in rows):
+    if updated or any(row["model_name"] not in existing for row in rows):
         current["pricing_version"] = hashlib.sha256(r.encode(current["data"]).encode()).hexdigest()[:32]
     changed[r.CATALOG] = r.encode(current)
     sort = "model_square_setting.sort_models"

@@ -2207,7 +2207,7 @@
     },
     {
       "model_name": "sd3d-3.0",
-      "description": "sd3d-3.0 generates a textured GLB from one image.",
+      "description": "Seed3D 3.0 generates a textured GLB from 1–6 images of the same object, including a front view.",
       "icon": "ByteDance.Color",
       "tags": "3D",
       "vendor_id": 1,

@@ -22,8 +22,8 @@ def adapt(raw):
     end = source.index(";\n", start)
     meta = json.loads(source[start:end])
     assert meta["key"] == KEY and meta["version"] == "1.2.2"
-    meta.update(version="1.2.2+canvas.1", models=MODELS, baseUrl="https://leo2api.overseasapi.com",
-                description={"en": "GLB generation from text or one image", "zh": "文生或单图生成 GLB 模型"})
+    meta.update(version="1.2.2+canvas.2", models=MODELS, baseUrl="https://leo2api.overseasapi.com",
+                description={"en": "Generate GLB from text or images, including up to six views for Seed3D", "zh": "文字或图片生成 GLB 模型，Seed3D 支持最多六个视角"})
     meta.pop("usageExamples", None)
     meta["usageSchema"] = {"requests": {"type": "number", "unit": "count",
         "description": {"en": "One 3D generation", "zh": "一次三维生成"}}}
@@ -44,7 +44,22 @@ def adapt(raw):
     if (!prompt || Array.from(prompt).length > 1024 || prompt.includes("\\0")) throw new Error("invalid prompt");
     return {type, model, prompt};
   }
-  if (type === "image_to_model") return {type, model, input: imageURL(source.input, "input")};
+  if (type === "image_to_model") {
+    const obj = plainObject(source.input);
+    if (model === "sd3d-3.0" && obj && !Object.prototype.hasOwnProperty.call(obj, "url")) {
+      const slots = ["front", "back", "left", "right", "top", "bottom"];
+      if (!Object.prototype.hasOwnProperty.call(obj, "front")) throw new Error("front is required");
+      const input = {};
+      for (const slot of Object.keys(obj)) {
+        const value = obj[slot];
+        if (!slots.includes(slot) || typeof value !== "string" || value.length > 8192 ||
+            value.trim() !== value || !/^https?:[/][/][^/?#@]+([/?#]|$)/i.test(value)) throw new Error("invalid image view");
+        input[slot] = imageURL(value, slot);
+      }
+      return {type, model, input};
+    }
+    return {type, model, input: imageURL(source.input, "input")};
+  }
   throw new Error("unsupported 3D operation");
 }
 
