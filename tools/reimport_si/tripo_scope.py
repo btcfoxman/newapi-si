@@ -25,10 +25,9 @@ def scoped_plan(si):
         row["vendor_id"] = match["id"]
         name = row["model_name"]
         if name in existing and existing[name] != row:
-            if (name != "sd3d-3.0" or existing[name].get("description") != "sd3d-3.0 generates a textured GLB from one image."
-                    or {**existing[name], "description": row["description"]} != row):
+            if set(existing[name]) != set(row) or not r.can_upgrade_seed3d(existing[name], row):
                 raise ValueError("Review existing product " + name)
-            existing[name]["description"] = row["description"]
+            existing[name].update(row)
             updated = True
         if name not in existing:
             current["data"].append(row)

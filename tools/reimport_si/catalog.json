@@ -2231,6 +2231,7 @@
       ],
       "supported_endpoint_types": [
         "tripo-image",
+        "tripo-multiview",
         "tripo-query"
       ]
     },
@@ -2369,6 +2370,10 @@
     },
     "tripo-image": {
       "path": "/v3/generation/image-to-model",
+      "method": "POST"
+    },
+    "tripo-multiview": {
+      "path": "/v3/generation/multiview-to-model",
       "method": "POST"
     },
     "tripo-text": {

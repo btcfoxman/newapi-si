@@ -173,7 +173,8 @@ LEO = "https://leo2api.overseasapi.com"
 LINGYA = "https://ly2api.overseasapi.com"
 FLOW = "https://flow2api.aiid.edu.kg"
 TRIPO_MODELS = frozenset(("sd3d-3.0", "tripo-p2", "tripo-v3.1", "hyper-rodin-2.5"))
-TRIPO_SHA256 = "a4783bd8a25cb475f62edb64310f7a62303d73d8d33b7102fac1259ac74f0dae"
+TRIPO_SHA256 = "d72d43eefcbc3ab4ed31aa157dbb0a3080fcbb6d63a21294e4009a79e811f240"
+TRIPO_V2_SHA256 = "a4783bd8a25cb475f62edb64310f7a62303d73d8d33b7102fac1259ac74f0dae"
 TRIPO_V1_SHA256 = "360e572b2b9e55047f1fefcc9dd7d05351c30a0d22bea40a32fbde878cb2cb30"
 TRIPO_KEY = "byaiden_tripo"
 VIDEO_PLUGIN = ROOT / "si-video.js"
@@ -608,7 +609,7 @@ def install_tripo(si, history, save, artifact):
             from prepare_tripo import DIGEST
             state = next(p for p in si.call("GET", "/api/plugin/task") if p["meta"]["key"] == TRIPO_KEY)
             digest = hashlib.sha256(old["source"].encode()).hexdigest()
-            upgrade = digest == TRIPO_V1_SHA256 and set(old["meta"]["models"]) == TRIPO_MODELS
+            upgrade = digest in (TRIPO_V1_SHA256, TRIPO_V2_SHA256) and set(old["meta"]["models"]) == TRIPO_MODELS
             if ((not upgrade and (digest != DIGEST or state["channel_count"]))
                     or state["in_flight_count"] or state["channel_count"] > 1):
                 raise ValueError("Review installed Tripo version or active channels before switching")
@@ -657,6 +658,21 @@ def install_video_plugin(si, history, save, artifact):
     installed = si.call("GET", "/api/plugin/task/si-video")
     if installed["source"].encode() != source or not installed["plugin"]["enabled"]:
         raise ValueError("Video plugin verification failed")
+
+
+def can_upgrade_seed3d(old, target):
+    """Only migrate the known description and add the new view endpoint."""
+    if target["model_name"] != "sd3d-3.0" or old.get("description") not in (
+            target["description"], "sd3d-3.0 generates a textured GLB from one image."):
+        return False
+    key = "endpoints" if "endpoints" in target else "supported_endpoint_types"
+    expected = target[key]
+    if key == "endpoints":
+        previous = encode({k: v for k, v in json.loads(expected).items() if k != "tripo-multiview"})
+    else:
+        previous = [k for k in expected if k != "tripo-multiview"]
+    return old.get(key) in (expected, previous) and all(
+        old.get(k) == v for k, v in target.items() if k not in ("description", key))
 
 
 def apply(si, plan, keys, journal, artifact=None, tripo_artifact=None):
@@ -723,9 +739,10 @@ def apply(si, plan, keys, journal, artifact=None, tripo_artifact=None):
                 "endpoints": encode({k: catalog["supported_endpoint"][k] for k in endpoints})}
         old = originals.get(name)
         if old:
-            if (name == "sd3d-3.0" and old.get("description") == "sd3d-3.0 generates a textured GLB from one image."
-                    and all(old.get(k) == v for k, v in meta.items() if k != "description")):
-                history["seed3d_description"] = {"id": old["id"], "before": old["description"], "after": meta["description"]}
+            if name == "sd3d-3.0" and any(old.get(k) != v for k, v in meta.items()) and can_upgrade_seed3d(old, meta):
+                history["seed3d_metadata"] = {"id": old["id"],
+                    "before": {k: old[k] for k in ("description", "endpoints")},
+                    "after": {k: meta[k] for k in ("description", "endpoints")}}
                 save()
                 si.call("PUT", "/api/models/", {**meta, "id": old["id"]})
                 old = si.call("GET", "/api/models/" + str(old["id"]))
@@ -790,6 +807,13 @@ def rollback(si, journal):
     for key, value in reversed(history["before"].items()):
         if options.get(key, "") != value:
             si.call("PUT", "/api/option/", {"key": key, "value": value})
+    if item := history.get("seed3d_metadata"):
+        current = si.call("GET", "/api/models/" + str(item["id"]))
+        actual = {k: current.get(k) for k in item["after"]}
+        if current["model_name"] != "sd3d-3.0" or actual not in (item["before"], item["after"]):
+            raise ValueError("Seed3D metadata changed since import")
+        if actual == item["after"]:
+            si.call("PUT", "/api/models/", {**current, **item["before"]})
     if item := history.get("seed3d_description"):
         current = si.call("GET", "/api/models/" + str(item["id"]))
         if current["model_name"] != "sd3d-3.0" or current["description"] not in (item["before"], item["after"]):

@@ -11,6 +11,25 @@ import requests
 import reimport_si as imp
 
 
+def verify_seed3d_upgrade():
+    catalog = json.loads((imp.ROOT / "catalog.json").read_text(encoding="utf8"))
+    target = next(row for row in catalog["data"] if row["model_name"] == "sd3d-3.0")
+    old_keys = ["tripo-image", "tripo-query"]
+    previous = dict(target, supported_endpoint_types=old_keys)
+    assert imp.can_upgrade_seed3d(previous, target)
+    assert not imp.can_upgrade_seed3d(dict(previous, description="custom"), target)
+    assert not imp.can_upgrade_seed3d(dict(previous, icon="another"), target)
+    assert not imp.can_upgrade_seed3d(dict(previous, supported_endpoint_types=["tripo-image"]), target)
+
+    def endpoints(keys):
+        return imp.encode({k: catalog["supported_endpoint"][k] for k in keys})
+
+    metadata = {"model_name": target["model_name"], "description": target["description"],
+                "endpoints": endpoints(target["supported_endpoint_types"])}
+    assert imp.can_upgrade_seed3d(dict(metadata, endpoints=endpoints(old_keys)), metadata)
+    assert not imp.can_upgrade_seed3d(dict(metadata, endpoints="{}"), metadata)
+
+
 def verify_alias_pricing():
     alias, target = "wan-3.0", "wan-3.0-jkn"
     schema = {"seconds": {"type": "number"}}
@@ -109,6 +128,7 @@ def verify_consolidation(si, inventory, keys, plan):
 
 
 def verify():
+    verify_seed3d_upgrade()
     assert os.environ["GITHUB_ACTIONS"] == "true"
     base = "http://127.0.0.1:3010"
     user = {"username": "ciadmin", "password": "CI1!" + secrets.token_hex(10)}
@@ -205,6 +225,7 @@ def verify():
         for name in imp.TRIPO_MODELS:
             assert rows[name]["available"] and "tripo-image" in rows[name]["supported_endpoint_types"]
             assert ("tripo-text" in rows[name]["supported_endpoint_types"]) == (name != "sd3d-3.0")
+            assert ("tripo-multiview" in rows[name]["supported_endpoint_types"]) == (name == "sd3d-3.0")
         assert len(rows) == 91 and "gpt-image-2.6" not in rows
         assert {k for k, m in rows.items() if m["available"]} == set(plan["routes"])
         assert rows["gpt-image-2"]["model_price"] == 0.011
