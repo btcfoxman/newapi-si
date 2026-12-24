@@ -4,7 +4,7 @@ import {readFile} from 'node:fs/promises';
 const source=await readFile(new URL('./si-video.js',import.meta.url),'utf8');
 const plugin=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
 
-for (const [model,resolution] of Object.entries({'sd-2-6':'720p','sd-2-6-1080p':'1080p','sd-2-6-4k':'4k','sd-2-6-flash':'720p','sd-2-6-flash-1080p':'1080p'})) {
+for (const [model,resolution] of Object.entries({'sd-2-6':'720p','sd-2-6-1080p':'1080p','sd-2-6-4k':'4k','sd-2-6-flash-480p':'480p','sd-2-6-flash':'720p','sd-2-6-flash-1080p':'1080p'})) {
  test(model+' routes to Lingya with verified reference settlement',()=>{
   const ctx={model,baseUrl:'https://example.test',apiKey:'fixture',requestBody:{prompt:'Ocean',duration:4,resolution,video_urls:['https://example.test/input.mp4']}};
   const req=plugin.buildSubmitRequest(ctx);

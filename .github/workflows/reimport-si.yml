@@ -32,6 +32,7 @@ jobs:
           curl --retry 15 --retry-delay 2 --retry-all-errors -fsS http://127.0.0.1:3010/api/status >/dev/null
           python3 tools/reimport_si/prepare_tripo.py
           node tools/reimport_si/tripo.test.mjs
+          node --test tools/reimport_si/si-video.test.mjs
           python3 tools/reimport_si/verify.py
       - uses: actions/upload-artifact@v4
         with:

@@ -2097,16 +2097,16 @@
       ]
     },
     {
-      "model_name": "sd-2-6-flash",
-      "description": "Seedance 2.6 Flash generates 720p video lasting 4–30 seconds from text, keyframes or mixed media. Use up to 10 images, 5 videos and 5 audio clips (20 files total). Audio-only input is supported. Video and audio references must be 2–30 seconds each, with a 30-second total per type. Reference video is billed at the output rate.",
+      "model_name": "sd-2-6-flash-480p",
+      "description": "Seedance 2.6 Flash generates 480p video lasting 4–30 seconds from text, keyframes or mixed media. Use up to 10 images, 5 videos and 5 audio clips (20 files total). Audio-only input is supported. Video and audio references must be 2–30 seconds each, with a 30-second total per type. Reference video is billed at the output rate.",
       "icon": "Doubao.Color",
       "tags": "Video",
       "vendor_id": 1,
       "quota_type": 1,
       "model_ratio": 0,
-      "model_price": 0.12,
+      "model_price": 0.1,
       "group_model_price": {
-        "default": 0.12
+        "default": 0.1
       },
       "group_pricing_rule": {
         "default": {
@@ -2116,10 +2116,46 @@
             "max_seconds": 30
           },
           "billing_mode": "per_second",
-          "base_price": 0.12,
+          "base_price": 0.1,
           "dimensions": {
             "mode": "per_second",
-            "price": 0.12
+            "price": 0.1
+          }
+        }
+      },
+      "owner_by": "",
+      "completion_ratio": 0,
+      "enable_groups": [
+        "default"
+      ],
+      "supported_endpoint_types": [
+        "openai-video"
+      ]
+    },
+    {
+      "model_name": "sd-2-6-flash",
+      "description": "Seedance 2.6 Flash generates 720p video lasting 4–30 seconds from text, keyframes or mixed media. Use up to 10 images, 5 videos and 5 audio clips (20 files total). Audio-only input is supported. Video and audio references must be 2–30 seconds each, with a 30-second total per type. Reference video is billed at the output rate.",
+      "icon": "Doubao.Color",
+      "tags": "Video",
+      "vendor_id": 1,
+      "quota_type": 1,
+      "model_ratio": 0,
+      "model_price": 0.15,
+      "group_model_price": {
+        "default": 0.15
+      },
+      "group_pricing_rule": {
+        "default": {
+          "reference_video": {
+            "mode": "same_output",
+            "default_seconds": 30,
+            "max_seconds": 30
+          },
+          "billing_mode": "per_second",
+          "base_price": 0.15,
+          "dimensions": {
+            "mode": "per_second",
+            "price": 0.15
           }
         }
       },

@@ -5,6 +5,7 @@ const presets = {
   "sd-2-6": [4, 30, "720p", 30],
   "sd-2-6-1080p": [4, 30, "1080p", 30],
   "sd-2-6-4k": [4, 30, "4k", 30],
+  "sd-2-6-flash-480p": [4, 30, "480p", 30],
   "sd-2-6-flash": [4, 30, "720p", 30],
   "sd-2-6-flash-1080p": [4, 30, "1080p", 30],
 
@@ -40,7 +41,7 @@ const presets = {
 };
 
 export const meta = {
-  apiVersion: 1, key: "si-video", version: "1.0.2", author: {name: "IAPI"},
+  apiVersion: 1, key: "si-video", version: "1.0.3", author: {name: "IAPI"},
   name: "IAPI Video",
   description: {en: "Video generation with fixed resolution presets", zh: "按预设分辨率生成视频"},
   models: Object.keys(presets), protocols: ["openai_video"], fetchMode: "per_task",
