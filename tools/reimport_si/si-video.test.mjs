@@ -53,3 +53,18 @@ test('Muse Video 2 rejects unsupported modes, resolutions, durations and referen
  const req=plugin.buildSubmitRequest({...ctx,requestBody:{mode:'reference_material',image_urls:Array(20).fill('https://example.test/a.png'),video_urls:Array(5).fill('https://example.test/v.mp4'),audio_urls:Array(5).fill('https://example.test/a.mp3')}});
  assert.equal(req.body.mode,'reference_material');
 });
+
+const v5source = await readFile(new URL('./si-video-v5.js', import.meta.url),'utf8');
+const v5 = await import('data:text/javascript;base64,'+Buffer.from(v5source).toString('base64'));
+test('aggregate and fixed Flash aliases agree on 480p without changing the default', () => {
+  const call = (model, resolution) => v5.buildSubmitRequest({model, baseUrl:'https://example.test',
+    apiKey:'fixture', requestBody:{prompt:'Ocean', duration:4, resolution}});
+  const low = call('sd-2-6-flash-480p');
+  assert.deepEqual(low, call('sd-2-6-flash','480p'));
+  assert.equal(low.body.resolution,'480p');
+  assert.equal(low.body.model,'sd-2-6-flash');
+  assert.equal(low.headers['X-IAPI-Mode'],'aggregate-v1');
+  assert.equal(call('sd-2-6-flash').body.resolution, '720p');
+  assert.equal(call('sd-2-6-flash','1080p').body.resolution, '1080p');
+  assert.throws(()=>call('sd-2-6-flash-480p','720p'));
+});

@@ -39,5 +39,6 @@ jobs:
           name: si-video
           path: |
             tools/reimport_si/si-video.js
+            tools/reimport_si/si-video-v5.js
             tools/reimport_si/tripo.js
           if-no-files-found: error
