@@ -209,7 +209,7 @@ def verify():
         def prices(lang):
             response = requests.get(base + "/api/pricing", params={"lang": lang}, timeout=10)
             result = response.json()
-            assert result["success"] and len(result["data"]) == 91
+            assert result["success"] and len(result["data"]) == 92
             assert result["auto_groups"] == ["default"] and result["group_ratio"] == {"default": 1}
             assert set(result["usable_group"]) == {"default"}
             assert all(m["enable_groups"] == ["default"] for m in result["data"])
@@ -227,12 +227,14 @@ def verify():
             assert rows[name]["available"] and "tripo-image" in rows[name]["supported_endpoint_types"]
             assert ("tripo-text" in rows[name]["supported_endpoint_types"]) == (name != "sd3d-3.0")
             assert ("tripo-multiview" in rows[name]["supported_endpoint_types"]) == (name == "sd3d-3.0")
-        assert len(rows) == 91 and "gpt-image-2.6" not in rows
+        assert len(rows) == 92 and "gpt-image-2.6" not in rows
         assert {k for k, m in rows.items() if m["available"]} == set(plan["routes"])
         assert rows["gpt-image-2"]["model_price"] == 0.011
         assert rows["minimax-h3"]["group_model_price"]["default"] == 0.045
         assert rows["happyhorse-1.0"]["group_model_price"] == {"default": 0.053}
         assert set(rows["happyhorse-1.0"]["group_pricing_rule"]) == {"default"}
+        assert rows["sd-2-6-flash-480p"]["model_price"] == 0.018
+        assert rows["sd-2-6-flash"]["model_price"] == 0.027
         assert rows["sd-2-5"]["group_pricing_rule"]["default"]["reference_video"]["max_seconds"] == 30
         assert 'len < 272000' in rows["gpt-6-sol"]["billing_expr"]
         assert 'p * 0.36 + c * 1.8' in rows["gpt-6-sol"]["billing_expr"]
