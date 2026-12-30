@@ -230,6 +230,8 @@ def verify():
         assert len(rows) == 92 and "gpt-image-2.6" not in rows
         assert {k for k, m in rows.items() if m["available"]} == set(plan["routes"])
         assert rows["gpt-image-2"]["model_price"] == 0.011
+        assert rows["kling-4.0"]["group_model_price"]["default"] == 0.071
+        assert rows["kling-4.0-1080p"]["group_model_price"]["default"] == 0.115
         assert rows["minimax-h3"]["group_model_price"]["default"] == 0.045
         assert rows["happyhorse-1.0"]["group_model_price"] == {"default": 0.053}
         assert set(rows["happyhorse-1.0"]["group_pricing_rule"]) == {"default"}
