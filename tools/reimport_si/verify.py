@@ -139,7 +139,7 @@ def verify():
         for source in ("flow", "leo_routes", "lingya_routes"):
             inventory[source] = presets
         plan = imp.prepare(si, inventory, keys, imp.PURCHASE_GROUPS)
-        assert len(plan["routes"]) == 4 + 12 + 29
+        assert len(plan["routes"]) == 4 + 12 + len(presets)
         # All six aliases must survive deletion of every legacy channel.
         products = [{"family": name, "model": target, "version": version, "enabled": True,
                      "kind": "video", "resolutions": {"720p": {"mode": "per_second", "reference_mode": "off"}}}
@@ -163,7 +163,7 @@ def verify():
         def prices(lang):
             response = requests.get(base + "/api/pricing", params={"lang": lang}, timeout=10)
             result = response.json()
-            assert result["success"] and len(result["data"]) == 81
+            assert result["success"] and len(result["data"]) == 87
             assert result["auto_groups"] == ["default"] and result["group_ratio"] == {"default": 1}
             assert set(result["usable_group"]) == {"default"}
             assert all(m["enable_groups"] == ["default"] for m in result["data"])
@@ -177,7 +177,7 @@ def verify():
                     assert "Ark" not in m["description"] and "DashScope" not in m["description"]
             return {m["model_name"]: m for m in result["data"]}
         rows = prices("en")
-        assert len(rows) == 81 and "gpt-image-2.6" not in rows
+        assert len(rows) == 87 and "gpt-image-2.6" not in rows
         assert {k for k, m in rows.items() if m["available"]} == set(plan["routes"])
         assert rows["gpt-image-2"]["model_price"] == 0.011
         assert rows["kling-4.0"]["group_model_price"]["default"] == 0.071
