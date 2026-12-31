@@ -1373,7 +1373,7 @@
     },
     {
       "model_name": "wan-3.0-480p",
-      "description": "Alibaba’s Wan 3.0 generates 480p video lasting 2–30 seconds from text and up to 10 images, 5 videos and 5 audio clips.",
+      "description": "Alibaba’s Wan 3.0 generates 480p video lasting 4–30 seconds from text and up to 10 images, 5 videos and 5 audio clips.",
       "icon": "AlibabaCloud.Color",
       "tags": "Video",
       "vendor_id": 8,
@@ -1472,7 +1472,7 @@
     },
     {
       "model_name": "wan-3.0-prime-1080p",
-      "description": "Wan 3.0 Prime generates 1080p video lasting 4–15 seconds from text, images, video and audio.",
+      "description": "Wan 3.0 Prime generates 1080p video lasting 4–30 seconds from text, images, video and audio.",
       "icon": "AlibabaCloud.Color",
       "tags": "Video",
       "vendor_id": 8,
@@ -1589,7 +1589,7 @@
     },
     {
       "model_name": "wan-3.0",
-      "description": "Alibaba’s Wan 3.0 generates 720p video lasting 2–30 seconds from text and up to 10 images, 5 videos and 5 audio clips.",
+      "description": "Alibaba’s Wan 3.0 generates 720p video lasting 4–30 seconds from text and up to 10 images, 5 videos and 5 audio clips.",
       "icon": "AlibabaCloud.Color",
       "tags": "Video",
       "vendor_id": 8,
@@ -1657,7 +1657,7 @@
     },
     {
       "model_name": "wan-3.0-prime",
-      "description": "Wan 3.0 Prime generates 720p video lasting 4–15 seconds from text, images, video and audio.",
+      "description": "Wan 3.0 Prime generates 720p video lasting 4–30 seconds from text, images, video and audio.",
       "icon": "AlibabaCloud.Color",
       "tags": "Video",
       "vendor_id": 8,
@@ -1885,7 +1885,7 @@
     },
     {
       "model_name": "wan-3.0-1080p",
-      "description": "Alibaba’s Wan 3.0 generates 1080p video lasting 2–30 seconds from text and up to 10 images, 5 videos and 5 audio clips.",
+      "description": "Alibaba’s Wan 3.0 generates 1080p video lasting 4–30 seconds from text and up to 10 images, 5 videos and 5 audio clips.",
       "icon": "AlibabaCloud.Color",
       "tags": "Video",
       "vendor_id": 8,
